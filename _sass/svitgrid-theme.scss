@@ -1,0 +1,93 @@
+// Aligns the blog with svitgrid.app: one monospace family, the app's amber
+// for links and its navy for text. Imported last, so it overrides the rest.
+// Column width, text size and line height: the three knobs for density.
+$sg-col: 960px;   // the blog layout caps .post at 960px anyway
+$sg-text: 17px;
+$sg-lh: 1.7;
+$sg-font: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+$sg-navy: #1E3A5F;
+$sg-amber: #F59E0B;
+$sg-amber-text: #B45309;   // amber dark enough to read as text on white
+
+body, h1, h2, h3, h4, h5, h6, p, li, td, th, blockquote, input, button,
+.blog-nav, .post-title, .post-title a, .header-text {
+    font-family: $sg-font;
+}
+
+body { color: #1f2937; letter-spacing: -0.01em; }
+
+h1, h2, h3, h4, .post-title, .post-title a, .post-title--full { color: $sg-navy; }
+
+article a, .post a, p a, li a {
+    color: $sg-amber-text;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(245, 158, 11, 0.45);
+    &:hover { color: $sg-navy; border-bottom-color: $sg-navy; }
+}
+
+.blog-nav a { color: $sg-navy; }
+
+// The Svitgrid link in the menu stands out: larger, bold, in the app's amber.
+.blog-nav__item--svitgrid {
+    font-size: 30px;
+    font-weight: 700;
+    color: $sg-amber-text !important;
+    &:hover { color: $sg-navy !important; border-bottom-color: $sg-navy; }
+    &::before {
+        content: "";
+        display: inline-block;
+        width: 10px; height: 10px;
+        margin-right: 8px;
+        border-radius: 50%;
+        background: $sg-amber;
+        vertical-align: middle;
+    }
+}
+
+// Breathing room. Monospace is dense, so the text uses svitgrid.app's rhythm:
+// 15px at 1.75 line height, a narrower column, and more space between blocks.
+body {
+    font-size: 15px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+}
+
+.post, article {
+    max-width: $sg-col;
+}
+
+article p, .post p, .post-excerpt {
+    font-size: $sg-text;
+    line-height: $sg-lh;
+    margin: 0 0 1.4em;
+}
+
+article li, .post li {
+    line-height: 1.75;
+    margin-bottom: 0.6em;
+}
+
+article h2, .post h2 {
+    margin: 2.4em 0 0.8em;
+    line-height: 1.3;
+}
+
+article img, .post img {
+    margin: 1.6em auto 0.6em;
+}
+
+article em, .post em { color: #6b7280; }
+
+.post-excerpt {
+    color: #4b5563;
+    margin-bottom: 3em;
+}
+
+// Titles are headings first: navy, no underline, amber only on hover.
+.post-title a, .post-title--full a, article h1 a, article h2 a {
+    color: #1E3A5F !important;
+    border-bottom: none !important;
+    letter-spacing: -0.01em;
+    &:hover { color: #B45309 !important; }
+}
+.post-title, .post-title--full { letter-spacing: -0.01em; line-height: 1.35; }
