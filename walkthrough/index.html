@@ -193,7 +193,7 @@ sitemap: false
 
 <script type="module">
 import * as THREE from 'three';
-import {World, Walker} from './navigation.js?v=2c3a5ff236044763';
+import {World, Walker} from './navigation.js?v=844f17d500f749de';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -686,7 +686,7 @@ const loadFill = document.getElementById('loading-fill');
 const loadTxt = document.getElementById('loading-txt');
 
 loader.load(
-  `./house.glb?v=d3960dbcec2c367d`,
+  `./house.glb?v=b1669f0abfb9b98a`,
   (gltf) => {
     const root = gltf.scene, mirrorFronts = [];
     root.updateMatrixWorld(true);

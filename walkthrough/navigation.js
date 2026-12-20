@@ -5,7 +5,7 @@ import {Triangle,Vector3} from './vendor/build/three.module.js';
 const R=.202, FURNITURE_R=.182, BODY=1.50, EYE=1.65, STEP=.217, EYE_RATE=2.95;
 const GRID=.12;
 const cellKey=(i,j,h)=>(i+512*j)*256+Math.round(h*10);
-const ground=/^EXT_(?:terrace|porch)_stairs$|^L\d_(?:Slab|Stairs|Floor_Oak_Planks|Floor_Tiles_120x120|Sunken_Slab|Sunken_Steps|Terrace_Teak|Detail_BalcSlate|Detail_BathTiles|Bath1_FloorTiles|Spiral_Oak_Treads|Attic_Floor_Oak)$/;
+const ground=/^EXT_(?:terrace|porch)_stairs$|^L\d_(?:Slab|Stairs|Floor_Convectors|Convector_Case|Floor_Oak_Planks|Floor_Tiles_120x120|Sunken_Slab|Sunken_Steps|Terrace_Teak|Detail_BalcSlate|Detail_BathTiles|Bath1_FloorTiles|Spiral_Oak_Treads|Attic_Floor_Oak)$/;
 const stairs=/^EXT_(?:terrace|porch)_stairs$|Stairs$|Sunken_Steps|Spiral_Oak_Treads/;
 const structure=/Walls?|Slab|Shell|Lintel|Header|Door|Arch_Details|Stairs|Railing|Spiral|Window|Glass|Liners|Attic|^EXT_/;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
