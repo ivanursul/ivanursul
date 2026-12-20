@@ -3,7 +3,7 @@ layout: null
 sitemap: false
 ---
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uk">
 <head>
 <meta charset="UTF-8" />
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
@@ -14,6 +14,7 @@ sitemap: false
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #0c0f15; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #f1f5f9; user-select: none; }
+  #relief {position:fixed;inset:0;width:100%;height:100%;z-index:40;background:#f6f4ec;border:none}
   #canvas-wrap { position: fixed; inset: 0; }
 
   #crosshair {
@@ -30,7 +31,12 @@ sitemap: false
     background: radial-gradient(circle at center, rgba(12,15,22,0.45) 0%, rgba(8,10,15,0.88) 100%);
     backdrop-filter: blur(10px); z-index: 20; transition: opacity 0.3s;
   }
-  #overlay.hidden { opacity: 0; pointer-events: none; }
+  #overlay.hidden { opacity: 0; pointer-events: none; visibility:hidden; }
+  #overlay {background:linear-gradient(#10233333,#10233355),url("./facade/land-home.jpg") center / cover;backdrop-filter:none;overflow-y:auto}
+  .card {margin:auto;}
+  .quick {display:flex;justify-content:center;gap:9px;align-items:center;margin:14px 0 2px;flex-wrap:wrap}
+  .quick a {font-size:14px;line-height:1.25;font-weight:500;color:#f9f7ed;background:#263638;border:1px solid #b6c6bd55;border-radius:9px;padding:9px 13px;text-decoration:none}
+  .quick a:hover {background:#356253}
   .card {
     width: min(540px, 92vw); padding: 34px 36px; border-radius: 22px;
     background: rgba(16, 20, 28, 0.88); border: 1px solid rgba(255,255,255,0.12);
@@ -63,6 +69,8 @@ sitemap: false
   }
   #loading-bar { margin-top: 14px; height: 5px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; }
   #loading-fill { height: 100%; width: 5%; background: linear-gradient(90deg, #f59e0b, #fbbf24); transition: width 0.2s; }
+  .credit {margin:9px auto 0;font-size:10px;line-height:1.4}
+  .credit a{color:#afbfce;text-decoration-color:#afbfce66;text-underline-offset:2px}
   #loading-txt { margin-top: 8px; font-size: 12px; color: #94a3b8; }
 
   #hud-top {
@@ -128,16 +136,21 @@ sitemap: false
       border-radius:50%;background:#10162266;border:1px solid #ffffff44}
     #pad i {width:38px;height:38px;border-radius:50%;background:#ffffffa8;pointer-events:none}
   }
-  @media (max-width:780px) {
-    #hud-right {top:53px;left:12px;right:auto}
+  @media (max-width:946px) {
+    #hud-right {top:53px;left:12px;right:12px;flex-wrap:wrap}
     .act-btn {font-size:10px;padding:6px}
     .card {padding:18px 14px}
     #overlay {overflow:auto}
-    #toast {top:90px}
+    #toast {top:122px}
+  }
+  @media (max-width:485px){
+    #hud-right {display:grid;grid-template-columns:repeat(3,auto);gap:4px}
+    .act-btn {min-height:27px;font-size:11px}
   }
 </style>
 </head>
 <body>
+<iframe title="Карта рельєфу" id="relief" hidden></iframe>
 <div id="canvas-wrap"></div>
 <div id="pad"><i></i></div>
 <div id="crosshair"></div>
@@ -153,6 +166,7 @@ sitemap: false
 <div id="hud-right">
   <button class="act-btn act-btn-shot" id="btn-shot" title="Copy screenshot to clipboard (P)">P · Copy Shot</button>
   <button class="act-btn" id="btn-mode">F · Walk/Fly</button>
+  <button class="act-btn" id="btn-speed" title="Movement speed (+ / −)">± · 1×</button>
   <button class="act-btn" id="btn-mood">L · Noon</button>
   <button class="act-btn" id="btn-ao">G · GTAO On</button>
   <button class="act-btn" id="btn-hud">H · HUD</button>
@@ -162,21 +176,23 @@ sitemap: false
 
 <div id="overlay">
   <div class="card">
-    <div class="badge">ArchViz PBR · IBL · GTAO · Bloom</div>
+    <div class="badge">Будинок &nbsp; · &nbsp; 1 ∶ 1</div>
     <h1>Хата · 3D Walkthrough</h1>
-    <div class="sub">Real 1:1 Scale Architectural Experience</div>
-    <button id="btn-play" class="btn-play" disabled>Loading House…</button>
+    <div class="sub">Будинок, подвір’я й околиці</div>
+    <button id="btn-play" class="btn-play" disabled>Завантажую модель…</button>
+    <nav class="quick"><a href="?view=9">Фасад</a><a href="?view=10">Околиці</a><a href="relief/">Карта</a><a href="facade/">Фото без 3D</a></nav>
     <div id="loading-bar"><div id="loading-fill"></div></div>
-    <div id="loading-txt">Downloading 3D model (house.glb)…</div>
+    <div class="credit"><a href="sources.html" target="_blank" rel="noopener">© OpenStreetMap contributors · Copernicus DEM · ESA WorldCover · Poly Haven</a></div>
+    <div id="loading-txt">Завантажую геометрію й текстури…</div>
     <div class="touch-help">Use the left stick to walk. Drag the view to look around. Tap a room below to visit it.</div>
     <div class="keys">
       <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Smooth Walk</div>
       <div><kbd>Mouse</kbd> Look · <kbd>Scroll</kbd> Zoom</div>
-      <div><kbd>Shift</kbd> Sprint</div>
+      <div><kbd>Shift</kbd> Sprint · <kbd>+</kbd><kbd>−</kbd> Speed</div>
       <div><kbd>F</kbd> Walk / Fly mode</div>
       <div><kbd>PgUp</kbd>/<kbd>PgDn</kbd> Floor Up/Down</div>
       <div><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> Teleport rooms</div>
-      <div><kbd>L</kbd> Noon / Golden / Eve</div>
+      <div><kbd>L</kbd> Noon / Golden / Night</div>
       <div><kbd>P</kbd> Copy Screenshot</div>
     </div>
   </div>
@@ -193,12 +209,12 @@ sitemap: false
 
 <script type="module">
 import * as THREE from 'three';
-import {World, Walker} from './navigation.js?v=844f17d500f749de';
+import {World, Walker} from './navigation.js?v=e4856416a80a627b';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Sky } from 'three/addons/objects/Sky.js';
+
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
@@ -209,7 +225,51 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 // 1. ARCHVIZ RENDERER, IBL ENVIRONMENT, SKY DOME & POST-PROCESSING (GTAO + BLOOM)
 // =============================================================================
 const container = document.getElementById('canvas-wrap');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+const loadIssue=message=>{
+  const note=document.getElementById('loading-txt');
+  note.textContent=message+' Можна відкрити «Фото без 3D».';
+  document.getElementById('overlay').classList.remove('hidden');
+  document.getElementById('btn-play').textContent='3D недоступне';
+  document.getElementById('btn-play').disabled=true;
+};
+const gpuCanvas=document.createElement('canvas');
+gpuCanvas.addEventListener('webglcontextcreationerror',()=>loadIssue('Не вдалося запустити WebGL 2.'));
+gpuCanvas.addEventListener('webglcontextlost',()=>loadIssue('Втрачено зв’язок із відеокартою. Онови вкладку.'));
+const MOODS = [
+  {name:'Noon', hdr:'sky_2k.hdr', elev:47.8, azim:18.69, longitude:34.1,
+   sunCol:0xffefd5, sunInt:2.34, hemi:.38, env:.49, bg:.92, intScale:.81, exp:1.04, fog:0xc0ccd4, haze:.00172},
+  {name:'Golden', hdr:'industrial_sunset_02_puresky.hdr', elev:2.23, azim:291, longitude:35.86,
+   sunCol:0xffab5c, sunInt:2.2, hemi:.28, env:.31, bg:.60, intScale:.95, exp:.95, fog:0xeaba92, haze:.0019},
+  {name:'Night', hdr:'moonless_golf.hdr', elev:34, azim:148, longitude:0,
+   sunCol:0x8daafa, sunInt:.285, hemi:.215, env:.23, bg:.123, intScale:1.05, exp:.86, fog:0x111929, haze:.0022}
+];
+// Blend the lower edge of the panorama into the linear fog colour of
+// the mapped hills. Keep the rest of the panorama (including the low
+// setting sun) and the lighting texture at their original luminance.
+const hazeRGB=hex=>'vec3('+new THREE.Color(hex).toArray().map(a=>a.toFixed(7)).join(',')+')';
+const horizon=THREE.ShaderLib.backgroundCube;
+const skyGain='texColor.rgb *= backgroundIntensity;';
+const skyBands=MOODS.map(m=>`
+    if (abs(backgroundIntensity-${m.bg.toFixed(4)}) < .0001) {
+      vec3 haze=${hazeRGB(m.fog)};
+      float y=normalize(vWorldDirection).y;
+      float amount=1.0-smoothstep(.004,.163,y);
+      float peak=max(max(texColor.r,texColor.g),texColor.b);
+      float sun=smoothstep(1.4,6.,peak)*smoothstep(.009,.033,y);
+      texColor.rgb=mix(texColor.rgb,haze,amount*(1.0-sun));
+    }`).join('\n');
+// The night HDR includes a line of trees from its original location.
+// Sample sky above that line. Local trees and their silhouettes come
+// exclusively from the Blender geometry.
+horizon.fragmentShader=horizon.fragmentShader
+  .replace('flipEnvMap * vWorldDirection.x, vWorldDirection.yz','flipEnvMap * skyDir.x, skyDir.yz')
+  .replace('backgroundRotation * vWorldDirection','backgroundRotation * skyDir')
+  .replace('void main() {',`void main() {
+      vec3 skyDir=normalize(vWorldDirection);
+      if(abs(backgroundIntensity-${MOODS[2].bg.toFixed(4)})<.0001)
+        skyDir=normalize(skyDir+vec3(0.,.68*(1.-skyDir.y),0.));`)
+  .replace(skyGain,skyGain+skyBands);
+const renderer = new THREE.WebGLRenderer({ canvas: gpuCanvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
@@ -227,23 +287,48 @@ const fallbackEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environment = fallbackEnv;
 scene.environmentIntensity = 0.65;
 
-const sky = new Sky();
-sky.scale.setScalar(450);
-scene.add(sky);
-const skyUniforms = sky.material.uniforms;
-skyUniforms['turbidity'].value = 3.5;
-skyUniforms['rayleigh'].value = 1.6;
-skyUniforms['mieCoefficient'].value = 0.004;
-skyUniforms['mieDirectionalG'].value = 0.82;
-
-new RGBELoader().load('./textures/sky_2k.hdr', (hdrTex) => {
-  hdrTex.mapping = THREE.EquirectangularReflectionMapping;
-  const envMap = pmrem.fromEquirectangular(hdrTex).texture;
-  scene.environment = envMap;
-  scene.background = hdrTex;
-  scene.backgroundBlurriness = 0.02;
-  sky.visible = false; // Real 2K photographic sky dome replaces procedural sky!
-});
+// Each mode owns its visible sky and filtered reflection map. Repeated
+// changes may resolve in a different order on a slow connection.
+const skies = new Map();
+function loadWeather(m) {
+  if(!skies.has(m.name)){
+    const pending=new RGBELoader().loadAsync('./textures/'+m.hdr).then(hdr=>{
+      if(m.name==='Night'){
+        // A few exposed stadium lamps in the source panorama should not
+        // appear as neon suns over the village. Roll off the brightest
+        // RGBE samples before generating the sky and its reflections.
+        const d=hdr.image.data;
+        const half=hdr.type===THREE.HalfFloatType;
+        const get=half?THREE.DataUtils.fromHalfFloat:(v=>v);
+        const set=half?THREE.DataUtils.toHalfFloat:(v=>v);
+        for(let i=0;i<d.length;i+=4){
+          const lum=Math.max(get(d[i]),get(d[i+1]),get(d[i+2]));
+          if(lum<=.68)continue;
+          const gain=(.68+1.75*(1.-Math.exp(-.52*(lum-.68))))/lum;
+          for(let c=0;c<3;c++)d[i+c]=set(get(d[i+c])*gain);
+        }
+        hdr.needsUpdate=true;
+      }
+      hdr.mapping=THREE.EquirectangularReflectionMapping;
+      const filtered=pmrem.fromEquirectangular(hdr);
+      return {hdr,filtered};
+    }).catch(err=>{
+      skies.delete(m.name);
+      console.warn('Using the fallback sky for '+m.name,err);
+      return null;
+    });
+    skies.set(m.name,pending);
+  }
+  return skies.get(m.name);
+}
+const settings=new URLSearchParams(location.search);
+const rates=[1,1.5,2,3];
+let pace=1;
+function changePace(i) {
+  pace=rates[(i+rates.length)%rates.length];
+  document.getElementById('btn-speed').textContent='± · '+pace+'×';
+}
+changePace(Math.max(0,rates.indexOf(Number(settings.get('speed')))));
 
 // Reuse each planar front from the GLB. Reflector expects its local +Z axis
 // to face the viewer, so change basis only. No second surface or proxy plane.
@@ -274,7 +359,7 @@ function useMirrorFront(obj) {
   scene.add(mirror);
 }
 
-const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.06, 300);
+const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.06, 1610);
 // Keep even the corners of the near plane inside the protected head
 // volume when zoomed out, in landscape and on ultrawide displays.
 function updateProjection() {
@@ -321,6 +406,21 @@ gtaoPass.updateGtaoMaterial({
   distanceFallOff: 1.0,
 });
 gtaoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 8 });
+// Beyond a few dozen metres the contact radius is subpixel. Blending
+// to unity avoids darkening already-fogged ridgelines with depth noise.
+const aoShader=gtaoPass.gtaoMaterial;
+aoShader.fragmentShader=aoShader.fragmentShader
+  .replace('vec3 viewNormal = getViewNormal(vUv);',
+    'if(-viewPos.z>110.) {gl_FragColor=vec4(1.);return;} vec3 viewNormal=getViewNormal(vUv);')
+  .replace('ao = pow(ao, scale);','ao = mix(pow(ao,scale),1.,smoothstep(38.,110.,-viewPos.z));');
+// Override normals ignore alpha cutouts. Do not darken the scene with
+// the rectangular cards that carry the distant meadow and hedge sprays.
+const aoMasks=[];
+const hideHelpers=gtaoPass.overrideVisibility.bind(gtaoPass);
+gtaoPass.overrideVisibility=()=>{
+  hideHelpers();
+  for(const o of aoMasks)o.visible=false;
+};
 composer.addPass(gtaoPass);
 
 const bloomPass = new UnrealBloomPass(
@@ -333,22 +433,53 @@ composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 
 // =============================================================================
-// 2. ARCHITECTURAL LIGHTING + 3 TIME-OF-DAY MOODS (NOON / GOLDEN HOUR / EVENING)
+// 2. ARCHITECTURAL LIGHTING + 3 TIME-OF-DAY MOODS (NOON / GOLDEN HOUR / NIGHT)
 // =============================================================================
 const hemiLight = new THREE.HemisphereLight(0xf2f7ff, 0x766c5e, 0.55);
 scene.add(hemiLight);
 
 const sunLight = new THREE.DirectionalLight(0xfff4e0, 2.2);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
+const shadowSize = matchMedia("(pointer:fine)").matches && renderer.capabilities.maxTextureSize>=4096 ? 4096 : 2048;
+sunLight.shadow.mapSize.set(shadowSize,shadowSize);
 sunLight.shadow.camera.near = 2;
-sunLight.shadow.camera.far = 95;
-const sd = 24;
+sunLight.shadow.camera.far = 106;
+const sd = 29;
 sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
 sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
 sunLight.shadow.bias = -0.0004;
 sunLight.shadow.normalBias = 0.025;
-scene.add(sunLight);
+sunLight.target.position.set(8,5,-8);
+scene.add(sunLight,sunLight.target);
+
+// The second, wider depth map covers the neighbours. It never adds a
+// second sun. Its depth only replaces the near map at the edge of the yard.
+const wideShadow=new THREE.DirectionalLight(0xffffff,0);
+wideShadow.target=sunLight.target;
+wideShadow.castShadow=true;
+wideShadow.shadow.mapSize.set(shadowSize,shadowSize);
+const fieldSize=176;
+Object.assign(wideShadow.shadow.camera,{near:2,far:510,left:-fieldSize,right:fieldSize,top:fieldSize,bottom:-fieldSize});
+wideShadow.shadow.normalBias=.132;
+wideShadow.shadow.bias=-.00037;
+scene.add(wideShadow);
+const outdoorMood={value:0};
+const lamps={davos:{value:Array.from({length:5},()=>new THREE.Vector4())},
+             brant:{value:Array.from({length:6},()=>new THREE.Vector4())}};
+const luminous=[];
+function readFixtures(o){
+  if(!o.userData.terrace_lights)return;
+  const mounts=JSON.parse(o.userData.terrace_lights);
+  for(const type of Object.keys(lamps)){
+    if(mounts[type].length!==lamps[type].value.length)throw Error('Terrace fixture count');
+    mounts[type].forEach((p,i)=>lamps[type].value[i].fromArray(p));
+  }
+}
+function exteriorBulbs(m,glow,energy){
+  m.emissive.setHex(glow);
+  m.emissiveIntensity=energy*outdoorMood.value;
+  luminous.push({m,energy});
+}
 
 // Warm interior architectural lights
 const interiorLights = [];
@@ -378,36 +509,44 @@ for (const [x, y, z, col, intensity, dist] of lightDefs) {
 }
 
 // Warm flickering fireplace point light in L1 sunken living room!
-const fireLight = new THREE.PointLight(0xff6b1a, 5.5, 7.5, 2.0);
+const fireLight = new THREE.PointLight(0xff7920, 1.2, 4.0, 2.0);
 // Centered on the Blender ember bed when the house finishes loading.
 scene.add(fireLight);
 
-const MOODS = [
-  { name: 'Noon',   elev: 42, azim: 135, sunCol: 0xfff5e6, sunInt: 2.3, hemi: 0.55, env: 0.58, intScale: 0.90, exp: 1.02, fog: 0xd6e6f5 },
-  { name: 'Golden', elev: 11, azim: 215, sunCol: 0xffae52, sunInt: 2.6, hemi: 0.36, env: 0.42, intScale: 1.35, exp: 0.98, fog: 0xdcb48d },
-  { name: 'Evening',elev: -4, azim: 235, sunCol: 0x5577bb, sunInt: 0.25,hemi: 0.18, env: 0.20, intScale: 2.15, exp: 0.92, fog: 0x111724 },
-];
-let moodIdx = 0;
-
-function applyMood(idx) {
-  moodIdx = idx % MOODS.length;
-  const m = MOODS[moodIdx];
-  const phi = THREE.MathUtils.degToRad(90 - m.elev);
-  const theta = THREE.MathUtils.degToRad(m.azim);
-  const sunPos = new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
-  skyUniforms['sunPosition'].value.copy(sunPos);
-  sunLight.position.copy(sunPos).multiplyScalar(45).add(new THREE.Vector3(8, 5, -8));
+let moodIdx=0;
+let lightingRequest=0;
+async function applyMood(idx) {
+  moodIdx=idx%MOODS.length;
+  const m=MOODS[moodIdx], request=++lightingRequest;
+  const sunPos=new THREE.Vector3().setFromSphericalCoords(54,
+      THREE.MathUtils.degToRad(90-m.elev),THREE.MathUtils.degToRad(m.azim));
+  sunLight.position.copy(sunLight.target.position).add(sunPos);
+  wideShadow.position.copy(sunLight.target.position).addScaledVector(sunPos,256/54);
+  outdoorMood.value=m.name==='Noon'?0:m.name==='Golden'?.44:1;
+  luminous.forEach(({m,energy})=>m.emissiveIntensity=outdoorMood.value*energy);
   sunLight.color.setHex(m.sunCol);
-  sunLight.intensity = m.sunInt;
-  renderer.shadowMap.needsUpdate = true;
-  hemiLight.intensity = m.hemi;
-  scene.environmentIntensity = m.env;
-  renderer.toneMappingExposure = m.exp;
-  scene.fog = new THREE.FogExp2(m.fog, m.name === 'Evening' ? 0.012 : 0.005);
-  interiorLights.forEach(o => { o.light.intensity = o.base * m.intScale; });
-  document.getElementById('btn-mood').textContent = `L · ${m.name}`;
+  sunLight.intensity=m.sunInt;
+  renderer.shadowMap.needsUpdate=true;
+  hemiLight.intensity=m.hemi;
+  hemiLight.color.setHex(m.name==='Night'?0x92b8ff:0xf2f7ff);
+  hemiLight.groundColor.setHex(m.name==='Night'?0x4b5770:0x827765);
+  scene.backgroundIntensity=m.bg;
+  scene.environmentIntensity=m.env;
+  renderer.toneMappingExposure=m.exp;
+  scene.fog=new THREE.FogExp2(m.fog,m.haze);
+  scene.background=new THREE.Color(m.fog);
+  scene.environment=fallbackEnv;
+  interiorLights.forEach(o=>{o.light.intensity=o.base*m.intScale});
+  document.getElementById('btn-mood').textContent='L · '+m.name;
+  const weather=await loadWeather(m);
+  if(!weather || request!==lightingRequest)return;
+  const angle=THREE.MathUtils.degToRad(m.azim+m.longitude-90);
+  scene.backgroundRotation.y=scene.environmentRotation.y=angle;
+  scene.background=weather.hdr;
+  scene.environment=weather.filtered.texture;
+  reflectYard();
 }
-applyMood(0);
+const firstLight=applyMood(Math.max(0,MOODS.findIndex(m=>m.name.toLowerCase()===settings.get('time'))));
 
 // =============================================================================
 // 3. PAIRED PBR TEXTURES (ALBEDO + NORMAL MAP + ROUGHNESS MAP!)
@@ -623,10 +762,18 @@ function applyWorldBoxUVs(mesh, scaleM = 1.0) {
   geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
 }
 
+const pendingFinishes=[];
 const texLoader = new THREE.TextureLoader();
+function surfaceTexture(url){
+  let t;
+  pendingFinishes.push(new Promise((done,reject)=>{
+    t=texLoader.load(url,done,undefined,()=>reject(new Error('Missing finish '+url)));
+  }));
+  return t;
+}
 function loadPBRSet(prefix) {
   const prep = (url, isColor) => {
-    const t = texLoader.load(url);
+    const t = surfaceTexture(url);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 8;
     if (isColor) t.colorSpace = THREE.SRGBColorSpace;
@@ -652,6 +799,295 @@ const playmatTex = makePlaymatTex();
 // =============================================================================
 // 4. Room shortcuts. Walk poses are [east, north, foot elevation].
 // =============================================================================
+// Exterior finishes are indexed by the materials of the Blender scene.
+// Project in metres in the assembled world, never in the unscaled CAD space.
+const outdoors=new Map();
+function groundMaps(kind,arm=false){
+  if (!outdoors.has(kind)) {
+    const get=(suffix,srgb=false)=>{
+      const t=surfaceTexture('./textures/'+kind+'_'+suffix+'.jpg');
+      t.wrapS=t.wrapT=THREE.RepeatWrapping;
+      t.anisotropy=8;
+      if(srgb)t.colorSpace=THREE.SRGBColorSpace;
+      return t;
+    };
+    outdoors.set(kind,{map:get('diff',true),normalMap:get('nor'),roughnessMap:arm?get('arm'):null});
+  }
+  return outdoors.get(kind);
+}
+function projectFinish(o,span,tall=span,grain='vertical'){
+  const g=o.geometry, pos=g.attributes.position;
+  if(!g.attributes.normal)g.computeVertexNormals();
+  const out=new Float32Array(2*pos.count),p=new THREE.Vector3(),n=new THREE.Vector3();
+  const normalMatrix=new THREE.Matrix3().getNormalMatrix(o.matrixWorld);
+  for(let i=0;i<pos.count;++i){
+    p.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);
+    n.fromBufferAttribute(g.attributes.normal,i).applyNormalMatrix(normalMatrix);
+    const nx=Math.abs(n.x),ny=Math.abs(n.y),nz=Math.abs(n.z);
+    let a,b;
+    if(grain==='roof' && ny>.35 && ny<.993){
+      // Tile courses parallel to the eave on each individual hip. UVs of
+      // neighbouring triangles use one slope per orientation.
+      const h=nx>nz?p.x*Math.sign(n.x):p.z*Math.sign(n.z);
+      a=nx>nz?-p.z*Math.sign(n.x):p.x*Math.sign(n.z);
+      b=p.y*2.100;
+      if(o.name.endsWith('roof_porch'))b=p.y*(nx>nz?2.87:3.16);
+      else if(o.name.endsWith('roof_terrace'))b=p.y*(nx>nz?2.38:2.10);
+      if(n.y<0)b=-h;
+    }else if(ny>Math.max(nx,nz)){
+      a=p.x;b=-p.z;
+    }else{
+      a=nx>=nz?-p.z*Math.sign(n.x):p.x*Math.sign(n.z);
+      b=p.y;
+      if(grain==='horizontal'||(grain==='timber' && p.x>10.9 && p.y<5.1))[a,b]=[b,-a];
+    }
+    out[2*i]=a/span;
+    out[2*i+1]=b/tall;
+  }
+  g.setAttribute('uv',new THREE.BufferAttribute(out,2));
+}
+// The primary shadow still resolves individual handrails. A second map
+// fades in at its edge, including low sun behind the neighbouring roofs.
+const broadLight=THREE.ShaderChunk.lights_fragment_begin.replace(
+  /^.*directLight\.color \*= .*getShadow\( directionalShadowMap.*$/m,
+  `#if UNROLLED_LOOP_INDEX == 0 && NUM_DIR_LIGHT_SHADOWS > 1
+  if (receiveShadow && directLight.visible) {
+    vec3 nearCoord = vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w;
+    vec3 edge = abs(nearCoord - vec3(.5));
+    float mixZone = smoothstep(.40, .494, max(max(edge.x,edge.y),edge.z));
+    float occlusion = 1.;
+    if(mixZone < 1.) occlusion=getShadow(directionalShadowMap[0],
+      directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity,
+      directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius,
+      vDirectionalShadowCoord[0]);
+    if(mixZone > 0.) {
+      DirectionalLightShadow distant=directionalLightShadows[1];
+      float shade=getShadow(directionalShadowMap[1],distant.shadowMapSize,
+        distant.shadowIntensity, distant.shadowBias, distant.shadowRadius, vDirectionalShadowCoord[1]);
+      vec2 fade=abs(vDirectionalShadowCoord[1].xy-.5);
+      shade=mix(shade,1.,smoothstep(.43,.5,max(fade.x,fade.y)));
+      occlusion=mix(occlusion,shade,mixZone);
+    }
+    directLight.color*=occlusion;
+  }
+  #endif`);
+const noDirectPoints=broadLight.replace('#if ( NUM_POINT_LIGHTS > 0 )','#if 0');
+function outsideLighting(shader){
+  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',noDirectPoints);
+}
+function vergeLighting(shader) {
+  outsideLighting(shader);
+  // Orient the light response toward the sky across each tuft, instead
+  // of exposing the normals of the two intersecting texture planes.
+  shader.fragmentShader=shader.fragmentShader
+    .replace('#include <map_fragment>',`#include <map_fragment>
+        diffuseColor.rgb *= 1.36 / max(.38,diffuseColor.a);`)
+    .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+        normal=normalize(mix(normal,viewMatrix[1].xyz,.81));`);
+}
+function terraceLight(shader){
+  // Read measured mount positions from the assembled Blender collection.
+  // Local up/down cones stay on their own pier and under the terrace roof.
+  shader.uniforms.davos=lamps.davos;
+  shader.uniforms.brant=lamps.brant;
+  shader.uniforms.dusk=outdoorMood;
+  shader.vertexShader='varying vec3 vLot;\n'+shader.vertexShader.replace(
+    '#include <worldpos_vertex>',`#include <worldpos_vertex>
+       vec3 zLot=(modelMatrix*vec4(transformed,1.)).xyz;
+       vLot=vec3(zLot.x,-zLot.z,zLot.y);`);
+  shader.fragmentShader=`
+    varying vec3 vLot;
+    uniform vec4 davos[5];
+    uniform vec4 brant[6];
+    uniform float dusk;
+  `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  if(dusk>.001 && vLot.z<5.9){
+    // Diffuse spill from the entry and glazed living room. The apertures
+    // have a finite width and a soft falloff across the outside paving.
+    float forecourt=0.;
+    if(vLot.y<.04 && vLot.y> -10.5 && vLot.x>0. && vLot.x<21.){
+      float south=-vLot.y;
+      float stripe1=max(abs(vLot.x-4.12)-1.,0.);
+      float stripe2=max(abs(vLot.x-9.405)-1.16,0.);
+      float stripe3=max(abs(vLot.x-13.23)-1.37,0.);
+      float sill=smoothstep(-.04,1.33,south);
+      float f=1./(1.+.21*south*south);
+      forecourt+=.163*sill*f*(exp(-stripe1*stripe1*.45)+exp(-stripe2*stripe2*.58)+.68*exp(-stripe3*stripe3*.52));
+      forecourt+=.035*exp(-pow(abs(vLot.x-11.)*.22,2.))*max(0.,1.-south/10.)*(1.-smoothstep(2.6,4.2,vLot.z));
+    }
+    if(vLot.y<=6.48 && vLot.x<=3.08 && vLot.x>-.5){
+      float walk=max(0.,6.46-vLot.y);
+      float x=abs(vLot.x-1.75);
+      float beam=1.-smoothstep(.52+walk*.11,1.38+walk*.36,x);
+      forecourt+=.39*beam/(1.+.243*walk*walk)*(1.-smoothstep(2.8,3.08,vLot.x));
+      forecourt+=.082*exp(-.44*abs(vLot.y-1.32))*(1.-smoothstep(1.06,1.33,x));
+    }
+    if(vLot.y<3.2 && vLot.y>-5.54 && vLot.x>14.7 && vLot.x<23.){
+      vec2 d=vLot.xy-vec2(17.,.87);
+      forecourt+=.066*exp(-dot(d,d)*.116)*(1.-smoothstep(3.3,5.,vLot.z));
+    }
+    outgoingLight+=diffuseColor.rgb*vec3(1.,.603,.325)*forecourt*dusk*(1.-smoothstep(4.58,5.9,vLot.z));
+  }
+  if(dusk>.001 && vLot.z>2.03 && vLot.z<6.725 && vLot.x>10.96 && vLot.x<23. && vLot.y<8.0 && vLot.y> -3.2){
+    vec3 nLot=inverseTransformDirection(normal,viewMatrix);
+    nLot=vec3(nLot.x,-nLot.z,nLot.y);
+    float lux=0.;
+    for(int k=0;k<5;k++){
+      vec3 e=davos[k].xyz-vLot;
+      float drop=abs(e.z);
+      float lateral=-e.x*davos[k].w;
+      float d2=dot(e,e);
+      float onPier=smoothstep(-.06,-.038,lateral)*(1.-smoothstep(.0,.55,lateral));
+      float edge=drop*.34+.018;
+      float beam=1.-smoothstep(.56*edge,edge,length(vec2(e.x*.38,e.y)));
+      float gain=.034+max(0.,dot(nLot,e)*inversesqrt(d2+.001));
+      float away=smoothstep(-.15,-.018,lateral);
+      lux+=away*gain*(beam*.29+onPier*beam*1.14+.045)*smoothstep(.045,.087,drop)/(.14+d2);
+      // A tight pool on the floor or soffit of each fitting.
+      lux+=away*max(0.,dot(e,nLot))*.27*exp(-dot(e.xy,e.xy)*1.52)/(.15+d2);
+    }
+    if(vLot.y>-.91 && vLot.y<6.524 && vLot.x<17.2 && vLot.z>=3.245){
+      for(int k=0;k<6;k++){
+        vec3 e=brant[k].xyz-vLot;
+        float d2=dot(e,e);
+        float d=inversesqrt(d2+.01);
+        lux+=1.35*max(0.,dot(nLot,e)*d)*smoothstep(.52,.97,e.z*d)/(.22+d2);
+      }
+    }
+    outgoingLight+=diffuseColor.rgb*vec3(1.,.545,.242)*lux*dusk;
+  }
+  #include <opaque_fragment>
+  `);
+}
+function terraceWall(shader){
+  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',broadLight);
+  terraceLight(shader);
+}
+function terraceSurface(shader){
+  outsideLighting(shader);
+  terraceLight(shader);
+}
+const treatedFinish=new WeakSet();
+function exteriorFinish(o,m,k){
+  const exterior=k.startsWith('mat_yard_')||k.startsWith('mat_facade_')||k.startsWith('mat_land_');
+  if(!exterior)return false;
+  const first=!treatedFinish.has(m);
+  if(first) {
+    treatedFinish.add(m);
+    if(k.includes('facade_wall'))m.onBeforeCompile=terraceWall;
+    else if(k.startsWith('mat_land_') || k.includes('leaf')||k.includes('tile'))m.onBeforeCompile=outsideLighting;
+    else m.onBeforeCompile=terraceSurface;
+    if(k==='mat_facade_diffuser')exteriorBulbs(m,0xffd09b,5.5);
+    if(k==='mat_land_windowswarm')exteriorBulbs(m,0xffc582,.46);
+  }
+  // Neutralise the photographed sample's mean tint before applying
+  // each board, panel and stone colour specified by the architect.
+  function pbr(maps,a,b,weight,rgb,grain,rough){
+    projectFinish(o,a,b,grain);
+    if(!first)return;
+    m.map=maps.map;m.normalMap=maps.normalMap;m.roughnessMap=maps.roughnessMap;
+    m.normalScale.setScalar(weight);
+    m.roughness=rough;
+    if(rgb){
+      const avg=new THREE.Color(rgb[0]/255,rgb[1]/255,rgb[2]/255).convertSRGBToLinear();
+      m.color.r/=avg.r;m.color.g/=avg.g;m.color.b/=avg.b;
+    }
+  }
+  if(k.startsWith('mat_land_terrain_')){
+    if(k.endsWith('gravel')||k.endsWith('lane')||k.endsWith('verge'))
+      pbr(groundMaps('gravel'),3.6,3.6,.58,[181,174,166],'vertical',.98);
+    else if(k.endsWith('track'))
+      pbr(groundMaps('gravel'),3.8,3.8,.53,[169,167,155],'vertical',.96);
+    else if(k.endsWith('wet'))m.roughness=.13;
+    else pbr(groundMaps('grass'),5.15,5.15,.42,[117,98,69],'vertical',.96);
+  }
+  else if(k.includes('leaf_')||k.startsWith('mat_land_forest')){
+    // Keep Blender's per-vertex colour, cutout and UVs. The upright
+    // ForestGrass sprays must never receive the flat lawn material.
+    if(m.alphaTest>0) {
+      m.alphaToCoverage=true;
+      m.map.anisotropy=4;
+      if(k==='mat_land_forestgrass')m.onBeforeCompile=vergeLighting;
+    }
+  }
+  else if(k.includes('tile'))pbr(groundMaps('roof',true),2.54,3.37,.93,[108,109,109],'roof',.87);
+  else if(k.includes('corten'))pbr(groundMaps('corten',true),1.25,1.25,.34,[103,61,36],'vertical',.91);
+  else if(k.includes('thermowood'))pbr(rusticPBR,1.70,2.40,.47,[102,86,68],k.includes('soffit')?'horizontal':'timber',.86);
+  else if(k.startsWith('mat_yard_')&&k.includes('grass'))pbr(groundMaps('grass'),2.62,2.62,.68,[114,93,66],'vertical',.98);
+  else if(k.includes('pavers_granite')||k.includes('pavers_court'))
+    pbr(groundMaps('granite',true),2.42,2.42,.92,[87,81,74],'vertical',.94);
+  else if(k.includes('pavers_path'))pbr(groundMaps('paving'),1.66,1.66,.53,[135,125,113],'vertical',.90);
+  else if(k.includes('concrete')||k.includes('pavers'))pbr(groundMaps('concrete'),1.94,1.94,.28,[145,136,116],'vertical',.94);
+  else if(k.includes('mulch')||k.includes('gravel'))pbr(groundMaps('gravel'),1.42,1.42,1.0,[175,169,161],'vertical',.99);
+  else if(k.includes('bark'))pbr(groundMaps('bark'),.94,1.13,.79,[76,64,51],'vertical',.99);
+  else if(k.includes('wall')){
+    projectFinish(o,2.2);
+    m.normalMap=plasterPBR.normalMap;
+    m.roughnessMap=plasterPBR.roughnessMap;
+    m.normalScale.setScalar(.28);m.roughness=.92;
+  }
+  if(first)m.needsUpdate=true;
+  return true;
+}
+// A low-frequency probe of the actual garden and hills. Record only
+// static scenery, once per time-of-day change. No added scene geometry.
+const paneProbe=new THREE.WebGLCubeRenderTarget(matchMedia('(pointer:coarse)').matches?192:384,
+ {type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
+const paneCamera=new THREE.CubeCamera(.12,1590,paneProbe);
+const paneCentre=new THREE.Vector3(8.7,6.24,-4.20);
+paneCamera.position.copy(paneCentre);
+const glassMaterials=new Map();
+let modelLoaded=false;
+function reflectYard(){
+  if(!modelLoaded)return;
+  const hidden=[];
+  scene.traverse(o=>{
+    if(o.visible && o.isMesh && !/(?:EXT_Distant_|EXT_Yard_)/.test(o.name)){
+      hidden.push(o);
+      o.visible=false;
+    }
+  });
+  const shadow=renderer.shadowMap;
+  const previous=shadow.needsUpdate;
+  shadow.needsUpdate=false;
+  try{paneCamera.update(renderer,scene);}
+  finally{for(const obj of hidden)obj.visible=true;shadow.needsUpdate=previous;}
+}
+function windowLighting(shader){
+  outsideLighting(shader);
+  shader.uniforms.paneYard={value:paneProbe.texture};
+  shader.uniforms.dusk=outdoorMood;
+  shader.uniforms.centre={value:paneCentre};
+  shader.vertexShader='varying vec3 glassPoint;\n'+shader.vertexShader.replace(
+    '#include <worldpos_vertex>',`#include <worldpos_vertex>
+      glassPoint=(modelMatrix*vec4(transformed,1.)).xyz;`);
+  shader.fragmentShader=`
+    uniform samplerCube paneYard;
+    uniform float dusk;
+    uniform vec3 centre;
+    varying vec3 glassPoint;
+  `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 nw = inverseTransformDirection(normal,viewMatrix);
+    vec3 ray = normalize(glassPoint-cameraPosition);
+    vec3 r = reflect(ray,nw);
+    // The projected point of intersection with a 35 m neighbourhood
+    // box keeps the garden still when moving from one pane to the next.
+    vec3 delta = (centre + sign(r)*vec3(32.,32.,34.)-glassPoint) /
+                 (r+vec3(.00001));
+    float farD = min(min(delta.x,delta.y),delta.z);
+    vec3 dir = normalize(glassPoint-centre+r*max(6.,farD));
+    vec3 yard = textureCube(paneYard,dir).rgb;
+    float f = pow(1.-clamp(-dot(ray,nw),0.,1.),5.);
+    // Only exterior-facing views have a nearby landscape to reflect.
+    bool exterior = (abs(nw.z)>abs(nw.x))
+      ? (nw.z>0. ? glassPoint.z>-1. || glassPoint.z< -6.22 && glassPoint.x>11.0 : glassPoint.z< -9.5)
+      : (nw.x>0. ? glassPoint.x>10.6 : glassPoint.x<4.5);
+    float weight=exterior ? .435-.19*dusk : .052;
+    diffuseColor.a=weight+(.865-weight)*f;
+    outgoingLight=yard*vec3(.89,.966,1.0)*mix(.89,.64,dusk);
+    #include <opaque_fragment>
+  `);
+}
 const TELEPORTS = [
   { key: '1', label: 'L1 Kitchen',      pos: [7.2,  7.20, 3.28], yaw: -1.10, pitch: -0.10 },
   { key: '2', label: 'L1 Living',       pos: [5.60, 2.40, 2.83], yaw:  1.02, pitch: -0.25 },
@@ -661,8 +1097,10 @@ const TELEPORTS = [
   { key: '6', label: 'L2 Sunken Bath',  pos: [4.91, 8.30, 6.92], yaw:  0.63, pitch: -0.58 },
   { key: '7', label: 'L2 Kids Room',    pos: [8.5,  4.00, 6.92], yaw: -2.65, pitch: -0.18 },
   { key: '8', label: 'L0 Basement',     pos: [10.5, 4.20, 0.00], yaw:  0.55, pitch: -0.06 },
-  { key: '9', label: 'L3 Горище',       pos: [8.17, 10.55, 9.89], yaw: -3.035, pitch: -0.26 },
-  { key: '0', label: 'Exterior',        pos: [23, -12.5, 6.55], yaw:  0.68, pitch: -0.16, fly: true },
+  { key: '9', label: 'L3 Горище',       pos: [8.26, 10.451,9.89], yaw: -3.116, pitch: 0.066 },
+  { key: '0', label: 'Фасад', pos: [23, -12.5, 6.55], yaw: 0.66, pitch: -0.152, fly: true, fov:54 },
+  { key: 'T', label:'Околиці', pos:[15,-58,41.35], yaw:0.068, pitch:-0.534, fly:true, fov:49 },
+  { key: 'Y', label:'Двір', pos:[6.70,-10.03,2.085], yaw:0.015, pitch:.228 },
 ];
 
 const tpBar = document.getElementById('teleport-bar');
@@ -685,21 +1123,35 @@ const btnPlay = document.getElementById('btn-play');
 const loadFill = document.getElementById('loading-fill');
 const loadTxt = document.getElementById('loading-txt');
 
-loader.load(
-  `./house.glb?v=b1669f0abfb9b98a`,
-  (gltf) => {
+// Stable URL across viewpoints, fresh immediately after a new Blender export.
+// A packaged build already supplies a content digest and skips this request.
+async function modelURL(path) {
+  if(path.includes('?'))return path;
+  try {
+    const response=await fetch(path,{method:'HEAD',cache:'no-store'});
+    const tag=response.headers.get('ETag')||response.headers.get('Last-Modified');
+    if(response.ok && tag)return path+'?v='+encodeURIComponent(tag)+'-'+response.headers.get('Content-Length');
+  } catch { /* Servers without HEAD can still serve the model. */ }
+  return path;
+}
+modelURL('./house.glb?v=662902c9be715519').then(path=>loader.load(
+  path,
+  async (gltf) => {
     const root = gltf.scene, mirrorFronts = [];
     root.updateMatrixWorld(true);
     root.traverse((obj) => {
       if (!obj.isMesh) return;
-      obj.castShadow = !obj.name.endsWith('EXT_Site_Context');
+      obj.castShadow = !obj.name.endsWith('EXT_Site_Context') &&
+          !obj.name.includes('Distant_Terrain') && !obj.name.includes('Distant_ForestFar');
       obj.receiveShadow = true;
 
+      if(!/EXT_(Distant_|Yard_Foliage_)/.test(obj.name)){
       const attr = obj.geometry.attributes.position;
       const vertices = new Float64Array(attr.count * 3);
       for (let i=0; i<attr.count; i++)
         vertex.fromBufferAttribute(attr, i).applyMatrix4(obj.matrixWorld).toArray(vertices, i*3);
       world.add(obj.name, vertices, obj.geometry.index?.array);
+      }
 
       if (obj.name.includes('L2_MirrorFront_')) { mirrorFronts.push(obj); return; }
       if (obj.name.endsWith('L1_HiRes_Ember')) {
@@ -707,10 +1159,18 @@ loader.load(
         embers.getCenter(fireLight.position);
         fireLight.position.x = embers.max.x + .04;
       }
+      if(obj.name.includes('Window_Glass')){
+        const prev=obj.material;
+        if(!glassMaterials.has(prev))glassMaterials.set(prev,prev.clone());
+        obj.material=glassMaterials.get(prev);
+      }
       const m = obj.material;
+      readFixtures(obj);
+      if (m?.alphaTest>0) aoMasks.push(obj);
       if (m && m.name) {
         const mn = m.name.toLowerCase();
-        if (mn.includes('oak_plank_floor')) {
+        if(exteriorFinish(obj,m,mn)) { /* Blender facade */ }
+        else if (mn.includes('oak_plank_floor')) {
           applyWorldBoxUVs(obj, 1.85);
           m.map = oakPBR.map; m.normalMap = oakPBR.normalMap; m.roughnessMap = oakPBR.roughnessMap;
           m.normalScale = new THREE.Vector2(0.75, 0.75);
@@ -759,23 +1219,36 @@ loader.load(
         } else if (mn.includes('glass') || mn.includes('glazing') || mn.includes('sheer')) {
           m.transparent = true;
           m.opacity = mn.includes('sheer') ? 0.50 : 0.22;
-          m.depthWrite = false; m.roughness = 0.05; m.metalness = 0.1; m.needsUpdate = true;
+          m.depthWrite=false; m.roughness=.14; m.metalness=.025; m.needsUpdate=true;
+          obj.castShadow=false;
+          // Glass reflects the environment. Unoccluded point sources behind
+          // a window must not produce floating specular discs on the pane.
+          if(!mn.includes('sheer')){
+            m.onBeforeCompile=obj.name.includes('Window_Glass')?windowLighting:outsideLighting;
+          }
         } else if (mn.includes('mirror')) {
           m.metalness = 0.96; m.roughness = 0.04; m.color.setHex(0xe8edf2); m.needsUpdate = true;
         } else if (mn.includes('led') || mn.includes('ember')) {
           m.emissive = m.color.clone(); m.emissiveIntensity = 2.4; m.needsUpdate = true;
         }
-        m.side = THREE.DoubleSide;
+        if (m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile && (obj.name.includes('L1_') || obj.name.includes('L2_Slab')) &&
+            !m.transparent && !mn.includes('led'))m.onBeforeCompile=terraceWall;
+        m.side = obj.name.includes('Window_Glass')?THREE.FrontSide:THREE.DoubleSide;
       }
     });
     mirrorFronts.forEach(useMirrorFront);
     world.connect(...TELEPORTS[0].pos);
+    loadTxt.textContent='Готую освітлення та ландшафт…';
+    try { await Promise.all([firstLight,...pendingFinishes]); }
+    catch(error){console.warn(error);}
     scene.add(root);
+    modelLoaded=true;
+    reflectYard();
     renderer.shadowMap.needsUpdate = true;
     loadFill.style.width = '100%';
-    loadTxt.textContent = 'ArchViz scene ready — click Enter House!';
+    loadTxt.textContent = '0 · Фасад　 T · Околиці　 Y · Двір　 M · Карта';
     btnPlay.disabled = false;
-    btnPlay.textContent = 'Enter House';
+    btnPlay.textContent = 'Почати прогулянку';
 
     const params = new URLSearchParams(window.location.search);
     const vIdx = parseInt(params.get('view') ?? '0', 10);
@@ -791,7 +1264,14 @@ loader.load(
         camera.rotation.set(pitch, yaw, 0, 'YXZ');
       }
     }
-    if (params.get('auto') === '1') {
+    const fov=Number(params.get('fov'));
+    if (fov>=32 && fov<=85){camera.fov=fov; updateProjection();}
+    if (params.has('view')||params.get('visit')==='1') {
+      // Shared local views open immediately, even when a browser refuses
+      // pointer lock. Mouse drag, room shortcuts and keyboard remain live.
+      playing(true);
+      tpBar.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
+    } else if (params.get('auto') === '1') {
       overlay.classList.add('hidden');
       composer.render();
     }
@@ -800,11 +1280,11 @@ loader.load(
     if (xhr.total) {
       const pct = Math.min(98, Math.round((xhr.loaded / xhr.total) * 100));
       loadFill.style.width = pct + '%';
-      loadTxt.textContent = `Loading ArchViz house… ${pct}%`;
+      loadTxt.textContent = `Завантажую будинок… ${pct}%`;
     }
   },
-  (err) => { loadTxt.textContent = 'Error loading house.glb: ' + err.message; }
-);
+  (err) => { console.error(err); loadIssue('Не вдалося завантажити модель.'); }
+));
 
 // =============================================================================
 // 6. First-person controls
@@ -854,6 +1334,13 @@ function teleportTo(idx) {
     followWalker();
   }
   changeMode(!!tp.fly);
+  if(idx===9 && camera.aspect<1.04){
+    const r=1.04-camera.aspect;
+    camera.position.addScaledVector(new THREE.Vector3(.75,.21,.94),r*13);
+    pitch=-.16;
+  }
+  camera.fov=idx===9?THREE.MathUtils.clamp(54*1.43/camera.aspect,54,82):(tp.fov||64);
+  updateProjection();
   yaw = tp.yaw; pitch = tp.pitch;
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
   roomNameEl.textContent = tp.label;
@@ -914,6 +1401,49 @@ function stepFloor(delta) {
   document.querySelectorAll('.tp-btn').forEach(b=>b.classList.remove('active'));
 }
 
+// Keep the 3D scene alive while looking at a topographic section. Browser
+// pointer lock can only be acquired from a gesture, so close in drag mode.
+const atlas=document.getElementById('relief');
+const reliefBtn=document.createElement('button');
+reliefBtn.className='tp-btn';
+reliefBtn.innerHTML='<span>M</span>Рельєф';
+reliefBtn.onclick=openRelief;
+tpBar.appendChild(reliefBtn);
+function openRelief(){
+  if(btnPlay.disabled||!atlas.hidden)return;
+  if(document.pointerLockElement)document.exitPointerLock();
+  resetMotion();
+  atlas.hidden=false;
+  const p=camera.position;
+  atlas.src='./relief/?x='+p.x.toFixed(3)+'&y='+(-p.z).toFixed(3);
+  atlas.onload=()=>{if(!atlas.hidden)atlas.focus();};
+}
+function closeRelief(){
+  atlas.hidden=true;
+  window.focus();
+  playing(true);
+}
+window.addEventListener('message',e=>{
+  if(atlas.hidden || e.source!==atlas.contentWindow || e.origin!==location.origin)return;
+  if(e.data?.type==='map-close'){closeRelief();return;}
+  if(e.data?.type!=='map-fly')return;
+  const v=e.data.view;
+  if(v.view===9||v.view===11)teleportTo(v.view);
+  else {
+    if(![v.px,v.py,v.pz,v.yaw,v.pitch,v.fov].every(Number.isFinite))return;
+    if(Math.max(Math.abs(v.px),Math.abs(v.pz))>420||v.py<9||v.py>135||v.fov<32||v.fov>79)return;
+    changeMode(true);
+    camera.position.set(v.px,v.py,v.pz);
+    yaw=v.yaw;
+    pitch=THREE.MathUtils.clamp(v.pitch,-Math.PI*.48,Math.PI*.48);
+    camera.fov=v.fov;
+    updateProjection();
+    camera.rotation.set(pitch,yaw,0,'YXZ');
+    document.querySelectorAll('.tp-btn').forEach(b=>b.classList.remove('active'));
+  }
+  closeRelief();
+});
+
 function playing(active) {
   isLocked=active;
   resetMotion();
@@ -936,6 +1466,7 @@ document.addEventListener('pointerlockerror', dragMode);
 window.addEventListener('blur', resetMotion);
 document.getElementById('btn-shot').onclick = copyScreenshot;
 document.getElementById('btn-mode').onclick = toggleFly;
+document.getElementById('btn-speed').onclick=()=>changePace(rates.indexOf(pace)+1);
 document.getElementById('btn-mood').onclick = () => applyMood(moodIdx + 1);
 document.getElementById('btn-ao').onclick = toggleGTAO;
 document.getElementById('btn-hud').onclick = () => document.body.classList.toggle('hud-hidden');
@@ -984,11 +1515,20 @@ document.addEventListener('wheel', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || btnPlay.disabled) return;
+  if(!atlas.hidden){
+    if(!e.repeat&&(e.code==='KeyM'||e.code==='Escape'))closeRelief();
+    return;
+  }
+  if(!e.repeat && e.code==='KeyM'){openRelief();return;}
   if (e.code==='Escape' && !document.pointerLockElement) { playing(false); return; }
   if (e.repeat) return;
   keys[e.code] = true;
+  if (e.code === 'KeyT') teleportTo(10);
+  if (e.code === 'KeyY') teleportTo(11);
   if (e.code === 'KeyP') copyScreenshot();
   if (e.code === 'KeyF') toggleFly();
+  if (e.code==='Equal'||e.code==='NumpadAdd') changePace(Math.min(rates.length-1,rates.indexOf(pace)+1));
+  if (e.code==='Minus'||e.code==='NumpadSubtract') changePace(Math.max(0,rates.indexOf(pace)-1));
   if (e.code === 'KeyL') applyMood(moodIdx + 1);
   if (e.code === 'KeyG') toggleGTAO();
   if (e.code === 'KeyH') document.body.classList.toggle('hud-hidden');
@@ -1014,6 +1554,8 @@ const clock = new THREE.Clock();
 const fwd = new THREE.Vector3(), right = new THREE.Vector3(), wish = new THREE.Vector3();
 function locationLabel(x,y,h) {
   if (flyMode) return 'Free flight';
+  if(y<0) return x>=8 && x<=14.05 ? 'В’їзд до гаража' : 'Подвір’я';
+  if((x<0 || y>16.16 || (y>8.34 && x>14.56) || (y>14.98 && (x<6 || x>9.65)) || x>19.90) && h<3.27) return 'Сад';
   if (h<.1) return y<6.6 ? (x>7.9?'L0 Garage':'L0 Utility') : 'L0 Basement';
   if (h>2 && h<3.4 && x<3.1 && y<6.47) return 'L1 Front porch';
   if (h>2.77 && h<3.4 && x>15.61 && y<8.35) return 'L1 Terrace';
@@ -1048,11 +1590,12 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.10);
   const t = clock.elapsedTime;
 
+  if (btnPlay.disabled || !atlas.hidden) return;
   // Subtle warm fireplace ember flicker
-  fireLight.intensity = 5.2 + Math.sin(t * 7.3) * 0.65 + Math.cos(t * 13.1) * 0.35;
+  fireLight.intensity = 1.1 + Math.sin(t * 7.3) * 0.19 + Math.cos(t * 13.1) * 0.12;
 
   if (isLocked) {
-    const maxSpeed = (keys['ShiftLeft'] || keys['ShiftRight']) ? 5.0 : 2.35;
+    const maxSpeed=pace*((keys.ShiftLeft || keys.ShiftRight) ? 9.0 : 4.5);
     wish.set(0, 0, 0);
     camera.getWorldDirection(fwd);
     if (!flyMode) fwd.y = 0;
@@ -1073,7 +1616,7 @@ function animate() {
       vel.lerp(wish.multiplyScalar(maxSpeed),1-Math.exp(-10*dt));
       camera.position.addScaledVector(vel,dt);
     } else {
-      walker.update(wish.x,-wish.z,keys.ShiftLeft||keys.ShiftRight,dt);
+      walker.update(wish.x,-wish.z,keys.ShiftLeft||keys.ShiftRight,dt,pace);
       followWalker();
     }
     if (wish.lengthSq()>0) tpBar.querySelector('.active')?.classList.remove('active');

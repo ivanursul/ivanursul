@@ -1,0 +1,59 @@
+---
+layout: null
+sitemap: false
+---
+<!doctype html>
+<html lang="uk">
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+<meta name="referrer" content="no-referrer" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Рельєф навколо будинку</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{background:#f6f4ec;color:#203c36;margin:0;font:15px/1.42 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}main{min-height:100svh;margin:auto;max-width:1440px;padding:26px 3vw;display:grid;align-content:center;gap:22px}
+header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:12px}header small{letter-spacing:.14em;font-size:11px;font-weight:650}h1{font:normal clamp(33px,3.6vw,58px)/1.1 Georgia,serif;letter-spacing:-.035em;margin:4px 0 0}h2{font-size:17px;font-weight:610;margin:0}p{margin:0;color:#495e59}
+a{color:inherit}button,a.pill{background:none;text-decoration:none;color:inherit;font:inherit;font-size:14px;border:none;border-radius:30px;display:inline-flex;align-items:center;justify-content:center;gap:9px;cursor:pointer}
+a.pill,.thin{padding:.7em 1em;border:1px solid #b8c8bf}button:hover,a.pill:hover{background:#e7eadf}button:focus-visible,a:focus-visible,#map:focus-visible{outline:3px solid #ad4426;outline-offset:4px}
+.layout{display:grid;align-items:center;grid-template-columns:minmax(0,1.36fr) minmax(350px,.95fr);gap:clamp(22px,3.8vw,64px)}
+#map{position:relative;margin:auto;width:min(100%,max(460px,100svh - 214px));aspect-ratio:1;border-radius:12px;overflow:hidden;isolation:isolate;cursor:crosshair;background:#d9dcbd;touch-action:manipulation}
+#map img{display:block;width:100%;height:100%;user-select:none;pointer-events:none}#map span{position:absolute;pointer-events:none}
+#pin{z-index:3;border:2px solid white;border-radius:100%;width:17px;height:17px;background:#083831;box-shadow:0 0 0 5px #064e3933,0 1px 5px #18332580;transform:translate(-50%,-50%);left:50%;top:58%}
+#me{display:none;z-index:2;border-radius:50%;width:12px;height:12px;background:#1465b4;border:2px solid white;box-shadow:0 0 0 5px #1465b43a;transform:translate(-50%,-50%)}
+#axis{left:50.17%;top:25.97%;height:52.5%;border-left:1.4px dashed #1d37369c;display:none}
+#line{position:absolute;left:12px;top:12px;background:#fffff3e8;padding:8px 13px;font-size:13px;box-shadow:0 1px 5px #16322a21}
+#north{right:12px;top:12px;border-radius:100%;width:53px;height:53px;background:#fffdf1e8;font-size:10px;font-weight:600;text-align:center;display:grid;align-content:center;gap:3px;justify-items:center}#north b{height:22px;width:14px;background:linear-gradient(90deg,#152f28 50%,#91a797 50%);clip-path:polygon(50% 0,100% 100%,50% 76%,0% 100%)}
+#scale{width:12.5%;height:7px;bottom:18px;left:19px;border:solid #213f33;border-width:0 2px 2px;font-weight:650;white-space:nowrap;text-shadow:0 0 4px #fff;text-align:center;font-size:11px;line-height:0}
+#scale b{position:relative;bottom:6px}
+#legend{font-size:11px;bottom:13px;right:13px;background:#fffdf1ee;padding:7px 11px;border-radius:6px;display:flex;gap:8px;align-items:center;font-variant-numeric:tabular-nums}
+#legend i{width:min(16vw,105px);height:9px;background:linear-gradient(90deg,#6a969c,#9dbdaa,#d0d5af,#e8d8a8,#cda973,#a07150);border-radius:8px}
+aside{display:grid;gap:17px}#caption{font-size:14px}#value{font:normal clamp(34px,3.3vw,52px)/1.07 Georgia,serif;font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+.top{padding-bottom:15px;border-bottom:1px solid #1f463526}small,.note{font-size:12px;color:#51685f}#distance{font-size:14px;text-align:right}#fly{background:#173f35;color:white;width:100%;border-radius:9px;font-size:15px;font-weight:560;min-height:46px}#fly:hover{background:#205845}#fly:disabled{opacity:.5}.presets{display:flex;gap:6px;flex-wrap:wrap}.presets button{font-size:13px;padding:6px 12px}.presets button.on{background:#dce9de;border-color:#afc5b8}
+#graph{width:100%;display:block;margin:6px auto 3px;overflow:visible;font:12px system-ui;color:#426056}#graph text{fill:currentColor}.chart{padding-top:16px;border-top:1px solid #1f463526}.chart .note{font-size:13px}
+footer{font-size:12px;color:#51665e;flex-wrap:wrap}button strong{font-size:18px;font-weight:400}#back{white-space:nowrap}#warn{display:none;color:#a33}
+@media(max-width:810px){main{padding:17px 4.5vw;display:block}.layout{display:block}#map{margin:17px auto;width:min(100%,640px)}aside{gap:12px}.presets button{padding:6px 9px}footer{margin:20px 0 0}h1{font-size:32px}a.pill{font-size:12px;padding:7px 10px}.top{padding:0 0 9px}#distance{font-size:13px}#legend{font-size:10px}header small{font-size:10px}}
+@media(min-width:811px) and (max-height:790px){aside{gap:11px}main{padding-block:15px;gap:13px}h1{font-size:38px}#graph{max-height:130px}#map{width:min(100%,max(420px,100svh - 146px))}.chart{padding-top:12px}}
+</style>
+<main>
+<header><div><small>Будинок　/　800 × 800 М</small><h1>Карта рельєфу</h1></div><a class="pill" href="../?view=10" id="back">До гри ↗</a></header>
+<div class="layout">
+<div id="map" tabindex="0" role="group" aria-label="Вибери точку огляду на карті. Клавіші зі стрілками змінюють позицію на 10 метрів.">
+<img src="map.webp" width="1600" height="1600" alt="Ділянка позначена цегляним кольором посеред карти, долина внизу, пагорби вгорі та ліворуч.">
+<span id="axis"></span><span id="pin"></span><span id="me" title="Поточна камера"></span>
+<button id="line" type="button" aria-pressed="false">Показати розріз</button>
+<span id="north">Пн<b></b></span><span id="scale"><b>100 м</b></span>
+<span id="legend"><span style="position:static" id="lo"></span><i></i><span style="position:static" id="hi"></span></span>
+</div>
+<aside>
+<div class="top"><div class="row"><span id="value" aria-live="polite">—</span><span id="distance"></span></div>
+<small>Висота поверхні відносно воріт</small></div>
+<p id="caption">Вибери точку на карті. Камера підніметься над нею та повернеться до будинку в центрі.</p>
+<div class="presets"><button class="thin" data-view="0">Ворота</button><button class="thin" data-view="1">Поле</button><button class="thin" data-view="2">Долина</button><button class="thin" data-view="3">Сад</button></div>
+<button id="fly" type="button" disabled>Відкрити цей вид у 3D　↗</button>
+<div class="chart"><h2>Розріз через в’їзд</h2><svg id="graph" viewBox="0 0 436 133" role="img" aria-label="Висотний профіль від долини через подвір’я в бік пагорба"></svg>
+<p class="note">Лінії на карті проведено через 1 м. Розріз збільшений по вертикалі. Висоти в околицях приблизні, за супутниковою моделлю з кроком близько 30 м. У межах двору діють позначки проєкту.</p></div><div id="warn">Не вдалося прочитати дані рельєфу. Онови сторінку.</div>
+</aside></div>
+<footer><span>■ Ділянка в центрі　 ·　 ● Обрана точка <span id="mylabel" hidden>　 ·　 <b style="color:#1465b4">●</b> Камера</span></span><a href="../sources.html" target="_blank" rel="noopener">© OpenStreetMap contributors · Copernicus DEM · ESA WorldCover</a></footer>
+</main>
+<script type="module" src="./map.js"></script>
+</html>

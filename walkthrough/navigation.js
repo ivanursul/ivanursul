@@ -4,7 +4,8 @@ import {Triangle,Vector3} from './vendor/build/three.module.js';
 
 const R=.202, FURNITURE_R=.182, BODY=1.50, EYE=1.65, STEP=.217, EYE_RATE=2.95;
 const GRID=.12;
-const cellKey=(i,j,h)=>(i+512*j)*256+Math.round(h*10);
+// Leave room for negative site coordinates and the full driveway.
+const cellKey=(i,j,h)=>(i+512+1024*(j+512))*256+Math.round(h*10)+32;
 const ground=/^EXT_(?:terrace|porch)_stairs$|^L\d_(?:Slab|Stairs|Floor_Convectors|Convector_Case|Floor_Oak_Planks|Floor_Tiles_120x120|Sunken_Slab|Sunken_Steps|Terrace_Teak|Detail_BalcSlate|Detail_BathTiles|Bath1_FloorTiles|Spiral_Oak_Treads|Attic_Floor_Oak)$/;
 const stairs=/^EXT_(?:terrace|porch)_stairs$|Stairs$|Sunken_Steps|Spiral_Oak_Treads/;
 const structure=/Walls?|Slab|Shell|Lintel|Header|Door|Arch_Details|Stairs|Railing|Spiral|Window|Glass|Liners|Attic|^EXT_/;
@@ -25,10 +26,11 @@ export class World{
   last='';
   add(objectName,vertices,indices){
     const name=objectName.replace(/^(G_)?FULL_(L[0-3]_)?/,'');
-    if(name==='EXT_Site_Context')return; // Scenic backdrop, outside the walk volume
+    if(name==='EXT_Site_Context'||/^EXT_(?:Distant_|Yard_Foliage_)/.test(name))return; // Scenic backdrop, outside the walk volume
     const net=name==='L2_Loft_Hammock_Net';
     const rim=name==='L3_Attic_Net_Frame';
-    const steps=stairs.test(name), surface=ground.test(name)||net||rim;
+    const yard=name.startsWith('EXT_Yard_Walk_');
+    const steps=stairs.test(name), surface=ground.test(name)||net||rim||yard;
     const radius=structure.test(name)?R:FURNITURE_R;
     const body=/Foliage/.test(name)?1.81:BODY;
     const points=[];
@@ -41,7 +43,7 @@ export class World{
         lo=Math.min(a.z,b.z,c.z),hi=Math.max(a.z,b.z,c.z);
       const det=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
       const floor=surface && (name!=='L1_Terrace_Teak' || hi<3.30);
-      const support=floor && det>1e-11 && hi-lo < (net ? .04 : rim ? .18 : .001);
+      const support=floor && det>1e-11 && hi-lo < (net ? .04 : rim ? .18 : yard ? .40 : .001);
       // Allow the foot to overlap an adjacent riser. Support still has to
       // be on a real tread within STEP of the current one.
       const riser=floor || name==='L1_Stair_Liners' || name==='L0_StairInlays' || name==='L1_Sunken_Riser' || (name==='L3_Attic_White_Ceil' && hi<9.88);
@@ -103,8 +105,8 @@ export class World{
   *landings(){
     for(const key of this.reachable){
       const cell=Math.floor(key/256);
-      const x=(cell%512)*GRID,y=Math.floor(cell/512)*GRID;
-      const floor=this.support(x,y,(key%256)/10,.051);
+      const x=((cell%1024)-512)*GRID,y=(Math.floor(cell/1024)-512)*GRID;
+      const floor=this.support(x,y,((key%256)-32)/10,.051);
       if(!floor)throw Error('Lost support in reachability grid');
       yield [x,y,floor.z];
     }
@@ -218,14 +220,20 @@ export class Walker{
     this.eye=this.h+this.height;
     return true;
   }
-  tryMove(dx,dy){
+  tryMove(dx,dy,originX=this.x,originY=this.y,budget=Math.hypot(dx,dy)){
     let x=this.x+dx,y=this.y+dy;
     for(let i=0;i<5;i++){
+      // Projections onto an oblique wall can point along the same tangent
+      // on both axis retries. Share one substep and recheck the limited pose.
+      const ox=x-originX,oy=y-originY;
+      if(ox*ox+oy*oy>budget*budget+1e-14){
+        const fraction=budget/Math.hypot(ox,oy);
+        x=originX+ox*fraction;y=originY+oy*fraction;
+      }
       const g=this.world.support(x,y,this.h);
       if(!g)return false;
       const {depth,nx,ny}=this.world.contact(x,y,g.z);
       if(depth<1e-6){
-        if(Math.hypot(x-this.x,y-this.y)>Math.hypot(dx,dy)+.0006)return false;
         this.x=x;this.y=y;this.h=g.z;this.steps=g.steps;
         return true;
       }
@@ -246,22 +254,33 @@ export class Walker{
     }
     return cap;
   }
-  update(x,y,sprint,dt){
+  update(x,y,sprint,dt,pace=1){
     if(dt<=0)return;
     if(!x&&!y&&!this.vx&&!this.vy && this.resting)return;
     this.resting=false;
     dt=Math.min(dt,.10);
-    const count=Math.ceil(dt*120),t=dt/count;
-    const input=Math.hypot(x,y),smooth=1-Math.exp(-(input?14:21)*t);
+    const rate=clamp(pace,1,3);
+    const targetSpeed=Math.min(7.8,(sprint?4.45:2.23)*rate);
+    // Keep horizontal substeps short at full sprint even at low frame rates.
+    const count=Math.ceil(dt*Math.max(120,Math.max(targetSpeed,Math.hypot(this.vx,this.vy))/.036)),t=dt/count;
+    const input=Math.hypot(x,y);
+    const brake=Math.max(rate,Math.hypot(this.vx,this.vy)/4.45);
+    const smooth=1-Math.exp(-(input?14*rate:21*brake)*t);
     for(let i=0;i<count;i++){
-      const k=(this.steps?(sprint?2.15:1.5):(sprint?4.45:2.23))/Math.max(1,input);
+      // On treads keep the same measured safe cadence at every boost.
+      const cap=this.steps ? Math.min(2.15,(sprint?2.15:1.5)*rate) : targetSpeed;
+      const k=cap/Math.max(1,input);
       this.vx+=(x*k-this.vx)*smooth;
       this.vy+=(y*k-this.vy)*smooth;
+      if(this.steps && rate>1) {
+        const f=Math.min(1,2.15/Math.max(.01,Math.hypot(this.vx,this.vy)));
+        this.vx*=f; this.vy*=f;
+      }
       const dx=this.vx*t,dy=this.vy*t;
       const previousX=this.x,previousY=this.y,previousH=this.h,previousSteps=this.steps;
       if(Math.abs(dx)+Math.abs(dy)>1e-7 && !this.tryMove(dx,dy)){
         if(!dx||!this.tryMove(dx,0))this.vx=0;
-        if(!dy||!this.tryMove(0,dy))this.vy=0;
+        if(!dy||!this.tryMove(0,dy,previousX,previousY,Math.hypot(dx,dy)))this.vy=0;
       }
       // When a sharp turn reveals a low edge, slow the approach while
       // crouching. Neither the head nor the near plane can cross a face.
