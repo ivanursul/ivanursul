@@ -88,7 +88,7 @@ sitemap: false
 
   #teleport-bar {
     position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 10;
-    display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; max-width: 98vw;
+    display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; width:max-content; max-width: 98vw; scrollbar-width:thin;
     padding: 5px 7px; border-radius: 12px;
     background: rgba(12, 16, 24, 0.58); border: 1px solid rgba(255,255,255,0.1);
     backdrop-filter: blur(10px);
@@ -178,9 +178,9 @@ sitemap: false
   <div class="card">
     <div class="badge">Будинок &nbsp; · &nbsp; 1 ∶ 1</div>
     <h1>Хата · 3D Walkthrough</h1>
-    <div class="sub">Будинок, подвір’я й околиці</div>
+    <div class="sub">Будинок, тераса й сад зі ставком</div>
     <button id="btn-play" class="btn-play" disabled>Завантажую модель…</button>
-    <nav class="quick"><a href="?view=9">Фасад</a><a href="?view=10">Околиці</a><a href="relief/">Карта</a><a href="facade/">Фото без 3D</a></nav>
+    <nav class="quick"><a href="?view=9">Фасад</a><a href="?view=10">Околиці</a><a href="?view=12">Ставок</a><a href="?view=24">Арки</a><a href="?view=23">Вечір</a><a href="?view=13">Тераса</a><a href="?view=16">Кої</a><a href="relief/">Карта</a><a href="facade/">Фото без 3D</a></nav>
     <div id="loading-bar"><div id="loading-fill"></div></div>
     <div class="credit"><a href="sources.html" target="_blank" rel="noopener">© OpenStreetMap contributors · Copernicus DEM · ESA WorldCover · Poly Haven</a></div>
     <div id="loading-txt">Завантажую геометрію й текстури…</div>
@@ -192,7 +192,11 @@ sitemap: false
       <div><kbd>F</kbd> Walk / Fly mode</div>
       <div><kbd>PgUp</kbd>/<kbd>PgDn</kbd> Floor Up/Down</div>
       <div><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> Teleport rooms</div>
-      <div><kbd>L</kbd> Noon / Golden / Night</div>
+      <div><kbd>U</kbd> Ставок · <kbd>I</kbd> Тераса · <kbd>K</kbd> Кої</div>
+      <div><kbd>O</kbd> Сад згори · <kbd>N</kbd> Сходинки</div>
+      <div><kbd>X</kbd> Грядки · <kbd>R</kbd> Вечір</div>
+      <div><kbd>[</kbd> Арки · <kbd>]</kbd> Лавка</div>
+      <div><kbd>L</kbd> Час доби</div>
       <div><kbd>P</kbd> Copy Screenshot</div>
     </div>
   </div>
@@ -209,9 +213,10 @@ sitemap: false
 
 <script type="module">
 import * as THREE from 'three';
-import {World, Walker} from './navigation.js?v=e4856416a80a627b';
+import {World, Walker} from './navigation.js?v=e8502789159b13c7';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { addGarden, gardenFinish, shelterReady, shelterLight, lawnFinish } from './garden.js?v=4aa95d025d0a';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
@@ -241,7 +246,10 @@ const MOODS = [
   {name:'Golden', hdr:'industrial_sunset_02_puresky.hdr', elev:2.23, azim:291, longitude:35.86,
    sunCol:0xffab5c, sunInt:2.2, hemi:.28, env:.31, bg:.60, intScale:.95, exp:.95, fog:0xeaba92, haze:.0019},
   {name:'Night', hdr:'moonless_golf.hdr', elev:34, azim:148, longitude:0,
-   sunCol:0x8daafa, sunInt:.285, hemi:.215, env:.23, bg:.123, intScale:1.05, exp:.86, fog:0x111929, haze:.0022}
+   sunCol:0x8daafa, sunInt:.285, hemi:.215, env:.23, bg:.123, intScale:1.05, exp:.86, fog:0x111929, haze:.0022},
+  // A late June morning. Match the HDR solar disk to the site's east-facing terrace.
+  {name:'Summer',hdr:'rustig_koppie_puresky_2k.hdr',elev:28.21,azim:112.38,longitude:35.07,
+   sunCol:0xffddab,sunInt:3.15,hemi:.68,env:.49,bg:1.58,intScale:.89,exp:1.12,fog:0xc9d4d7,haze:.00243}
 ];
 // Blend the lower edge of the panorama into the linear fog colour of
 // the mapped hills. Keep the rest of the panorama (including the low
@@ -257,6 +265,13 @@ const skyBands=MOODS.map(m=>`
       float peak=max(max(texColor.r,texColor.g),texColor.b);
       float sun=smoothstep(1.4,6.,peak)*smoothstep(.009,.033,y);
       texColor.rgb=mix(texColor.rgb,haze,amount*(1.0-sun));
+      if(abs(backgroundIntensity-.60)<.0001){
+        float bearing=smoothstep(-.42,.94,dot(normalize(vWorldDirection).xz,vec2(-.934,.358)));
+        float lowBand=exp(-pow(abs(y-.088)*4.28,2.));
+        float amber=lowBand*(.3+.7*bearing);
+        texColor.rgb*=mix(vec3(1.),vec3(1.98,.70,.38),amber);
+        texColor.rgb+=amber*vec3(.26,.067,.031)*(.6+.4*bearing);
+      }
     }`).join('\n');
 // The night HDR includes a line of trees from its original location.
 // Sample sky above that line. Local trees and their silhouettes come
@@ -293,18 +308,20 @@ const skies = new Map();
 function loadWeather(m) {
   if(!skies.has(m.name)){
     const pending=new RGBELoader().loadAsync('./textures/'+m.hdr).then(hdr=>{
-      if(m.name==='Night'){
-        // A few exposed stadium lamps in the source panorama should not
-        // appear as neon suns over the village. Roll off the brightest
-        // RGBE samples before generating the sky and its reflections.
+      if(m.name==='Night'||m.name==='Summer'){
+        // The real sun is already a shadow-casting light. Filter its sharp
+        // HDR peak out of ambient lighting to prevent a second unshadowed
+        // sun. Apply a gentler limit to the lamps of the night sky.
+        const knee=m.name==='Night'?.68:3.7;
+        const span=m.name==='Night'?1.75:12;
         const d=hdr.image.data;
         const half=hdr.type===THREE.HalfFloatType;
         const get=half?THREE.DataUtils.fromHalfFloat:(v=>v);
         const set=half?THREE.DataUtils.toHalfFloat:(v=>v);
         for(let i=0;i<d.length;i+=4){
           const lum=Math.max(get(d[i]),get(d[i+1]),get(d[i+2]));
-          if(lum<=.68)continue;
-          const gain=(.68+1.75*(1.-Math.exp(-.52*(lum-.68))))/lum;
+          if(lum<=knee)continue;
+          const gain=(knee+span*(1.-Math.exp(-(lum-knee)*.91/span)))/lum;
           for(let c=0;c<3;c++)d[i+c]=set(get(d[i+c])*gain);
         }
         hdr.needsUpdate=true;
@@ -332,7 +349,7 @@ changePace(Math.max(0,rates.indexOf(Number(settings.get('speed')))));
 
 // Reuse each planar front from the GLB. Reflector expects its local +Z axis
 // to face the viewer, so change basis only. No second surface or proxy plane.
-function useMirrorFront(obj) {
+function useMirrorFront(obj,structure) {
   const geometry = obj.geometry.applyMatrix4(obj.matrixWorld);
   geometry.computeBoundingBox();
   const center = geometry.boundingBox.getCenter(new THREE.Vector3());
@@ -349,11 +366,40 @@ function useMirrorFront(obj) {
   mirror.position.copy(center);
   mirror.quaternion.copy(rotation);
   const draw = mirror.onBeforeRender;
+  const lastView=new THREE.Matrix4(),lastLens=new THREE.Matrix4();
+  let lastSky;
+  const ray=new THREE.Raycaster(),hits=[],delta=new THREE.Vector3();
+  const sample=[],span=geometry.boundingBox.getSize(new THREE.Vector3());
+  for(const i of [0,-.49,.49])for(const j of [0,-.49,.49]){
+    sample.push(new THREE.Vector3(i*span.x,j*span.y,0).applyQuaternion(rotation).add(center));
+  }
+  // The three upper-floor mirrors almost always fall inside the outside
+  // camera's frustum. Test the opaque walls and floor, including their real
+  // window and door openings, before rendering another view of the house.
+  const obscured=eye=>{
+    if(eye.distanceToSquared(center)<10.)return false;
+    for(const point of sample){
+      delta.subVectors(point,eye);
+      ray.far=delta.length()-.055;
+      ray.set(eye,delta.normalize());
+      hits.length=0;
+      for(const o of structure){
+        ray.intersectObject(o,false,hits);
+        if(hits.length)break;
+      }
+      if(!hits.length)return false;
+    }
+    return true;
+  };
   mirror.onBeforeRender = function (renderer, scene, view) {
     // Render once in the main colour pass. Nested mirrors and the GTAO normal
     // pass were triggering the entire scene again for each visible mirror.
     if (view !== camera || scene.overrideMaterial) return;
-    draw.call(this, renderer, scene, view);
+    if(delta.subVectors(view.position,center).dot(normal)<=0)return;
+    if(lastView.equals(view.matrixWorld)&&lastLens.equals(view.projectionMatrix)&&lastSky===scene.background)return;
+    lastSky=scene.background;
+    lastView.copy(view.matrixWorld);lastLens.copy(view.projectionMatrix);
+    if(!obscured(view.position))draw.call(this, renderer, scene, view);
   };
   obj.removeFromParent();
   scene.add(mirror);
@@ -396,7 +442,7 @@ composer.addPass(renderPass);
 
 const gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
 gtaoPass.output = GTAOPass.OUTPUT.Default;
-gtaoPass.blendIntensity = 0.58;
+gtaoPass.blendIntensity = 0.72;
 gtaoPass.updateGtaoMaterial({
   radius: 0.28,
   distanceExponent: 2.0,
@@ -433,7 +479,7 @@ composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 
 // =============================================================================
-// 2. ARCHITECTURAL LIGHTING + 3 TIME-OF-DAY MOODS (NOON / GOLDEN HOUR / NIGHT)
+// 2. ARCHITECTURAL LIGHTING + TIME-OF-DAY MOODS
 // =============================================================================
 const hemiLight = new THREE.HemisphereLight(0xf2f7ff, 0x766c5e, 0.55);
 scene.add(hemiLight);
@@ -447,8 +493,8 @@ sunLight.shadow.camera.far = 106;
 const sd = 29;
 sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
 sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
-sunLight.shadow.bias = -0.0004;
-sunLight.shadow.normalBias = 0.025;
+sunLight.shadow.bias = -0.00021;
+sunLight.shadow.normalBias = 0.017;
 sunLight.target.position.set(8,5,-8);
 scene.add(sunLight,sunLight.target);
 
@@ -522,7 +568,7 @@ async function applyMood(idx) {
       THREE.MathUtils.degToRad(90-m.elev),THREE.MathUtils.degToRad(m.azim));
   sunLight.position.copy(sunLight.target.position).add(sunPos);
   wideShadow.position.copy(sunLight.target.position).addScaledVector(sunPos,256/54);
-  outdoorMood.value=m.name==='Noon'?0:m.name==='Golden'?.44:1;
+  outdoorMood.value=m.name==='Night'?1:m.name==='Golden'?.44:0;
   luminous.forEach(({m,energy})=>m.emissiveIntensity=outdoorMood.value*energy);
   sunLight.color.setHex(m.sunCol);
   sunLight.intensity=m.sunInt;
@@ -546,7 +592,9 @@ async function applyMood(idx) {
   scene.environment=weather.filtered.texture;
   reflectYard();
 }
-const firstLight=applyMood(Math.max(0,MOODS.findIndex(m=>m.name.toLowerCase()===settings.get('time'))));
+const initialView=Number(settings.get('view'));
+const firstTime=settings.get('time') ?? (initialView>=23&&initialView<=26?'golden':initialView>=12?'summer':'noon');
+const firstLight=applyMood(Math.max(0,MOODS.findIndex(m=>m.name.toLowerCase()===firstTime)));
 
 // =============================================================================
 // 3. PAIRED PBR TEXTURES (ALBEDO + NORMAL MAP + ROUGHNESS MAP!)
@@ -958,6 +1006,7 @@ function terraceLight(shader){
   }
   #include <opaque_fragment>
   `);
+  shelterLight(shader);
 }
 function terraceWall(shader){
   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',broadLight);
@@ -969,12 +1018,22 @@ function terraceSurface(shader){
 }
 const treatedFinish=new WeakSet();
 function exteriorFinish(o,m,k){
+  if(k.startsWith('mat_garden_')||k==='mat_counter_stone'){
+    const wattage={mat_garden_guide:3.8,mat_garden_strip:6.6,mat_garden_opal:2.8,mat_garden_halo:4.85};
+    if(wattage[k]&&!treatedFinish.has(m)){
+      treatedFinish.add(m);
+      exteriorBulbs(m,0xffb767,wattage[k]);
+    }
+    gardenFinish(o,m,k,{groundMaps,rusticPBR,fabricPBR,honeyPBR,plasterPBR,projectFinish,terraceSurface,outsideLighting});
+    return true;
+  }
   const exterior=k.startsWith('mat_yard_')||k.startsWith('mat_facade_')||k.startsWith('mat_land_');
   if(!exterior)return false;
   const first=!treatedFinish.has(m);
   if(first) {
     treatedFinish.add(m);
     if(k.includes('facade_wall'))m.onBeforeCompile=terraceWall;
+    else if(k.startsWith('mat_yard_')&&k.includes('grass'))m.onBeforeCompile=shader=>{terraceSurface(shader);lawnFinish(shader);};
     else if(k.startsWith('mat_land_') || k.includes('leaf')||k.includes('tile'))m.onBeforeCompile=outsideLighting;
     else m.onBeforeCompile=terraceSurface;
     if(k==='mat_facade_diffuser')exteriorBulbs(m,0xffd09b,5.5);
@@ -1014,10 +1073,9 @@ function exteriorFinish(o,m,k){
   else if(k.includes('corten'))pbr(groundMaps('corten',true),1.25,1.25,.34,[103,61,36],'vertical',.91);
   else if(k.includes('thermowood'))pbr(rusticPBR,1.70,2.40,.47,[102,86,68],k.includes('soffit')?'horizontal':'timber',.86);
   else if(k.startsWith('mat_yard_')&&k.includes('grass'))pbr(groundMaps('grass'),2.62,2.62,.68,[114,93,66],'vertical',.98);
-  else if(k.includes('pavers_granite')||k.includes('pavers_court'))
+  else if(k.startsWith('mat_yard_pavers_'))
     pbr(groundMaps('granite',true),2.42,2.42,.92,[87,81,74],'vertical',.94);
-  else if(k.includes('pavers_path'))pbr(groundMaps('paving'),1.66,1.66,.53,[135,125,113],'vertical',.90);
-  else if(k.includes('concrete')||k.includes('pavers'))pbr(groundMaps('concrete'),1.94,1.94,.28,[145,136,116],'vertical',.94);
+  else if(k.includes('concrete'))pbr(groundMaps('concrete'),1.94,1.94,.28,[145,136,116],'vertical',.94);
   else if(k.includes('mulch')||k.includes('gravel'))pbr(groundMaps('gravel'),1.42,1.42,1.0,[175,169,161],'vertical',.99);
   else if(k.includes('bark'))pbr(groundMaps('bark'),.94,1.13,.79,[76,64,51],'vertical',.99);
   else if(k.includes('wall')){
@@ -1101,6 +1159,22 @@ const TELEPORTS = [
   { key: '0', label: 'Фасад', pos: [23, -12.5, 6.55], yaw: 0.66, pitch: -0.152, fly: true, fov:54 },
   { key: 'T', label:'Околиці', pos:[15,-58,41.35], yaw:0.068, pitch:-0.534, fly:true, fov:49 },
   { key: 'Y', label:'Двір', pos:[6.70,-10.03,2.085], yaw:0.015, pitch:.228 },
+  { key: 'U', label:'Ставок', pos:[16.15,20.29,2.918], yaw:1.074, pitch:-.164, fov:55 },
+  { key: 'I', label:'Тераса', pos:[17.321,1.995,3.28], yaw:-.014, pitch:-.241, fov:73 },
+  { key: 'O', label:'Сад згори', pos:[23.3,35.73,15.12], yaw:2.554, pitch:-.425, fly:true, fov:53 },
+  { key: 'B', label:'Поміст', pos:[8.21,27.716,3.072], yaw:3.091, pitch:-.04, fov:60 },
+  { key: 'K', label:'Кої', pos:[9.27,27.741,3.072], yaw:2.735, pitch:-.708, fov:54 },
+  { key: 'J', label:'Диван', pos:[16.14,6,3.28], yaw:-2.79, pitch:-.306, fov:61 },
+  { key: 'V', label:'З помосту', pos:[4.467,27.79,3.072], yaw:-2.409, pitch:-.238, fov:57 },
+  { key: 'N', label:'Сходинки', pos:[5.925,28.891,3.072], yaw:3.14159, pitch:-.947, fov:62 },
+  { key: 'Z', label:'Озеро згори', pos:[18.32,24.09,7.32], yaw:1.567, pitch:-.56, fly:true, fov:55 },
+  { key: 'X', label:'Грядки', pos:[2.71,18.60,2.918], yaw:.440719, pitch:-.127, fov:55 },
+  { key: 'C', label:'Дрова', pos:[20.45,-6.73,2.075], yaw:-1.783, pitch:-.156, fov:59 },
+  { key: 'R', label:'Вечір', pos:[15.94,19.72,4.504], yaw:1.1123, pitch:-.284, fly:true, fov:51 },
+  { key: '[', code:'BracketLeft', label:'Арки', pos:[-.21,18.11,2.918], yaw:0, pitch:-.094, fov:51 },
+  { key: ']', code:'BracketRight', label:'Лавка', pos:[-.21,26.328,2.918], yaw:0, pitch:-.224, fov:56 },
+  { key: '/', code:'Slash', label:'Мийка', pos:[2.264,27.009,2.918], yaw:-.397, pitch:-.338, fov:61 },
+  { key: '.', code:'Period', label:'Біля гаража', pos:[21.995,-5.11,2.0604], yaw:.739, pitch:-.255, fov:56 },
 ];
 
 const tpBar = document.getElementById('teleport-bar');
@@ -1113,6 +1187,31 @@ TELEPORTS.forEach((tp, idx) => {
 });
 
 // =============================================================================
+// A paused pond remains a working mirror when the visitor turns.
+const waterButton=document.createElement('button');
+waterButton.className='tp-btn';
+waterButton.id='btn-water';
+waterButton.title='Зупинити або відновити рух води й кої';
+tpBar.appendChild(waterButton);
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let overrideMotion=settings.get('motion');
+let waterTime=0, tick=performance.now(), still=false;
+function pondClock(){
+  const now=performance.now();
+  if(!still)waterTime+=Math.max(0,now-tick)*.001;
+  tick=now;
+  return waterTime;
+}
+function renderMotion(){
+  pondClock();
+  still=overrideMotion==='off'||(overrideMotion!=='on'&&reduceMotion.matches);
+  waterButton.textContent=still?', · Оживити кої':', · Пауза кої';
+  waterButton.setAttribute('aria-pressed',String(still));
+}
+waterButton.onclick=()=>{overrideMotion=still?'on':'off';renderMotion();};
+reduceMotion.addEventListener('change',renderMotion);
+renderMotion();
+
 // 5. LOAD HOUSE.GLB + APPLY PAIRED PBR MAPS
 // =============================================================================
 const world = new World();
@@ -1134,7 +1233,7 @@ async function modelURL(path) {
   } catch { /* Servers without HEAD can still serve the model. */ }
   return path;
 }
-modelURL('./house.glb?v=662902c9be715519').then(path=>loader.load(
+modelURL('./house.glb?v=704230c640187cf0').then(path=>loader.load(
   path,
   async (gltf) => {
     const root = gltf.scene, mirrorFronts = [];
@@ -1236,24 +1335,29 @@ modelURL('./house.glb?v=662902c9be715519').then(path=>loader.load(
         m.side = obj.name.includes('Window_Glass')?THREE.FrontSide:THREE.DoubleSide;
       }
     });
-    mirrorFronts.forEach(useMirrorFront);
+    const structure=[];
+    root.traverse(o=>{
+      if(o.isMesh && /_L[12]_(?:Walls_|Slab|Stairwell_Walls)/.test(o.name))structure.push(o);
+    });
+    mirrorFronts.forEach(obj=>useMirrorFront(obj,structure));
     world.connect(...TELEPORTS[0].pos);
     loadTxt.textContent='Готую освітлення та ландшафт…';
-    try { await Promise.all([firstLight,...pendingFinishes]); }
+    try { await Promise.all([firstLight,shelterReady,...pendingFinishes]); }
     catch(error){console.warn(error);}
     scene.add(root);
+    addGarden({root,scene,camera,renderer,sunLight,world,aoMasks,outsideLighting,outdoorMood,terraceSurface,pondClock});
     modelLoaded=true;
     reflectYard();
     renderer.shadowMap.needsUpdate = true;
     loadFill.style.width = '100%';
-    loadTxt.textContent = '0 · Фасад　 T · Околиці　 Y · Двір　 M · Карта';
+    loadTxt.textContent = 'U · Ставок　 I · Тераса　 K · Кої　 O · Сад згори　 M · Карта';
     btnPlay.disabled = false;
     btnPlay.textContent = 'Почати прогулянку';
 
     const params = new URLSearchParams(window.location.search);
     const vIdx = parseInt(params.get('view') ?? '0', 10);
     if (!walker.warp(...TELEPORTS[0].pos)) throw Error('Missing walkable spawn');
-    teleportTo(TELEPORTS[vIdx] ? vIdx : 0);
+    teleportTo(TELEPORTS[vIdx] ? vIdx : 0,true);
     if (params.has('px')) {
       const [x,y,z,ry,rx] = ['px','py','pz','yaw','pitch'].map(k => Number(params.get(k)));
       if ([x,y,z,ry,rx].every(Number.isFinite)) {
@@ -1268,7 +1372,7 @@ modelURL('./house.glb?v=662902c9be715519').then(path=>loader.load(
     if (fov>=32 && fov<=85){camera.fov=fov; updateProjection();}
     if (params.has('view')||params.get('visit')==='1') {
       // Shared local views open immediately, even when a browser refuses
-      // pointer lock. Mouse drag, room shortcuts and keyboard remain live.
+      // pointer lock. The mouse steers immediately and the first walk key captures it.
       playing(true);
       tpBar.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
     } else if (params.get('auto') === '1') {
@@ -1325,9 +1429,10 @@ function toggleFly() {
   }
   changeMode(!flyMode);
 }
-function teleportTo(idx) {
+function teleportTo(idx,initial=false) {
   const tp = TELEPORTS[idx];
   if (!tp || btnPlay.disabled) return;
+  if(idx===23 && !initial && moodIdx!==1)applyMood(1);
   if (tp.fly) camera.position.set(tp.pos[0], tp.pos[2]+1.65, -tp.pos[1]);
   else {
     if (!walker.warp(...tp.pos)) { showToast('This viewpoint is obstructed'); return; }
@@ -1340,11 +1445,16 @@ function teleportTo(idx) {
     pitch=-.16;
   }
   camera.fov=idx===9?THREE.MathUtils.clamp(54*1.43/camera.aspect,54,82):(tp.fov||64);
+  if(idx>=19 && camera.aspect<1.34){
+    const extra=idx===24?17:idx===25?25:idx===23?39:21;
+    camera.fov=Math.min(85,tp.fov+extra*(1.34-camera.aspect)/.85);
+  }
   updateProjection();
   yaw = tp.yaw; pitch = tp.pitch;
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
   roomNameEl.textContent = tp.label;
   document.querySelectorAll('.tp-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  tpBar.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
 function toggleGTAO() {
@@ -1402,7 +1512,7 @@ function stepFloor(delta) {
 }
 
 // Keep the 3D scene alive while looking at a topographic section. Browser
-// pointer lock can only be acquired from a gesture, so close in drag mode.
+// pointer lock can resume on the next movement key or canvas click.
 const atlas=document.getElementById('relief');
 const reliefBtn=document.createElement('button');
 reliefBtn.className='tp-btn';
@@ -1450,19 +1560,27 @@ function playing(active) {
   document.body.classList.toggle('locked', active);
   overlay.classList.toggle('hidden', active);
 }
-function dragMode() {
-  if (isLocked) return;
-  playing(true);
-  showToast('Drag to look · WASD to move · Esc to pause');
+const canvas=renderer.domElement;
+let awaitingLock=false, lockDeclined=false;
+function unlockFallback(){
+  awaitingLock=false;
+  lockDeclined=true;
 }
-btnPlay.addEventListener('click', async e => {
-  if (e.pointerType==='touch' || matchMedia('(pointer: coarse)').matches) return playing(true);
+function engageMouse(){
+  if(document.pointerLockElement || awaitingLock || lockDeclined ||
+      !canvas.requestPointerLock || !atlas.hidden || !matchMedia('(any-pointer:fine)').matches)return;
+  awaitingLock=true;
   try {
-    if (!renderer.domElement.requestPointerLock) return dragMode();
-    await renderer.domElement.requestPointerLock();
-  } catch { dragMode(); }
+    const request=canvas.requestPointerLock();
+    if(request?.catch)request.catch(unlockFallback);
+  } catch { unlockFallback(); }
+}
+btnPlay.addEventListener('click',e=>{
+  playing(true);
+  lockDeclined=false;
+  if(e.pointerType!=='touch')engageMouse();
 });
-document.addEventListener('pointerlockerror', dragMode);
+document.addEventListener('pointerlockerror',unlockFallback);
 window.addEventListener('blur', resetMotion);
 document.getElementById('btn-shot').onclick = copyScreenshot;
 document.getElementById('btn-mode').onclick = toggleFly;
@@ -1472,7 +1590,12 @@ document.getElementById('btn-ao').onclick = toggleGTAO;
 document.getElementById('btn-hud').onclick = () => document.body.classList.toggle('hud-hidden');
 
 document.addEventListener('pointerlockchange', () => {
-  playing(document.pointerLockElement === renderer.domElement);
+  awaitingLock=false;
+  const active=document.pointerLockElement===canvas;
+  // Direct visits already have keyboard control. Leave the triggering key
+  // down when the browser delivers its asynchronous lock event.
+  if(!active || !isLocked)playing(active);
+  if(!active)lockDeclined=false;
 });
 function look(dx,dy,scale) {
   yaw -= dx * scale;
@@ -1480,13 +1603,22 @@ function look(dx,dy,scale) {
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
 }
 document.addEventListener('mousemove', e => {
-  if (isLocked && document.pointerLockElement) look(e.movementX,e.movementY,.002);
+  if(!isLocked||!atlas.hidden)return;
+  const captured=document.pointerLockElement===canvas;
+  if(captured || (!document.pointerLockElement && e.target===canvas &&
+      !e.sourceCapabilities?.firesTouchEvents && matchMedia('(any-pointer:fine)').matches)){
+    look(e.movementX,e.movementY,.002);
+  }
 });
-// Drag-look fallback for embedded browsers and touchscreens.
-const canvas=renderer.domElement;
+// Touch uses drag-look. A desktop mouse has no button requirement,
+// including in embedded browsers that decline pointer lock.
 let drag;
 canvas.addEventListener('pointerdown',e=>{
   if (!isLocked || document.pointerLockElement || drag) return;
+  if(e.pointerType==='mouse'){
+    if(e.button===0){lockDeclined=false;engageMouse();}
+    return;
+  }
   canvas.setPointerCapture(e.pointerId);
   drag=e;
 });
@@ -1522,9 +1654,11 @@ document.addEventListener('keydown', (e) => {
   if(!e.repeat && e.code==='KeyM'){openRelief();return;}
   if (e.code==='Escape' && !document.pointerLockElement) { playing(false); return; }
   if (e.repeat) return;
+  if(isLocked && /^(Key[WASD]|Arrow(Up|Left|Right|Down))$/.test(e.code))engageMouse();
   keys[e.code] = true;
-  if (e.code === 'KeyT') teleportTo(10);
-  if (e.code === 'KeyY') teleportTo(11);
+  const shortcut=TELEPORTS.findIndex(tp=>(tp.code||'Key'+tp.key)===e.code);
+  if(shortcut>=0){e.preventDefault();teleportTo(shortcut);}
+  if(e.code==='Comma' && isLocked){e.preventDefault();waterButton.click();}
   if (e.code === 'KeyP') copyScreenshot();
   if (e.code === 'KeyF') toggleFly();
   if (e.code==='Equal'||e.code==='NumpadAdd') changePace(Math.min(rates.length-1,rates.indexOf(pace)+1));
@@ -1554,6 +1688,16 @@ const clock = new THREE.Clock();
 const fwd = new THREE.Vector3(), right = new THREE.Vector3(), wish = new THREE.Vector3();
 function locationLabel(x,y,h) {
   if (flyMode) return 'Free flight';
+  if (x>4.973 && x<6.88 && y>=27.255 && y<28.463 && h<2.8) return 'Сходинки у воду';
+  if (x>2.02 && x<4.04 && y>26.75 && h<3.08) return 'Садова мийка';
+  if (x> -1.17 && x<.75 && y>26.29 && h<3.08) return 'Лавка з кої';
+  if (x> -1.17 && x<.75 && y>18. && h<3.08) return 'Арки · Високі грядки';
+  if (x>18.28 && x<20.83 && y>=-2.11 && y<0 && h<2.7) return 'Сходи в сад';
+  if (x>19.89 && x<20.83 && y>=0 && y<7.06 && h<2.91) return 'Бічна доріжка';
+  if (x<4.26 && y>19.15 && h<3.08) return 'Високі грядки';
+  if (x>19.8 && y< -5.78 && h<2.4) return 'Подвір’я · Дрова';
+  if (Math.abs(h-3.072)<.025 && x>4.1 && x<12.3 && y>26.8) return 'Поміст · Ставок';
+  if (h<3.1 && x>3.0 && x<17 && y>17.8 && y<29.25) return 'Сад · Ставок';
   if(y<0) return x>=8 && x<=14.05 ? 'В’їзд до гаража' : 'Подвір’я';
   if((x<0 || y>16.16 || (y>8.34 && x>14.56) || (y>14.98 && (x<6 || x>9.65)) || x>19.90) && h<3.27) return 'Сад';
   if (h<.1) return y<6.6 ? (x>7.9?'L0 Garage':'L0 Utility') : 'L0 Basement';
@@ -1608,7 +1752,7 @@ function animate() {
     if (keys['KeyA'] || keys['ArrowLeft'])  wish.sub(right);
     if (flyMode) {
       if (keys['Space'] || keys['KeyE']) wish.y += 1;
-      if (keys['KeyC']  || keys['KeyQ']) wish.y -= 1;
+      if (keys['KeyQ']) wish.y -= 1;
     }
     wish.addScaledVector(right,stick.x).addScaledVector(fwd,-stick.y);
     if (wish.lengthSq()>1) wish.normalize();

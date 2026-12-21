@@ -26,7 +26,7 @@ export class World{
   last='';
   add(objectName,vertices,indices){
     const name=objectName.replace(/^(G_)?FULL_(L[0-3]_)?/,'');
-    if(name==='EXT_Site_Context'||/^EXT_(?:Distant_|Yard_Foliage_)/.test(name))return; // Scenic backdrop, outside the walk volume
+    if(name==='EXT_Garden_Water'||name==='EXT_Site_Context'||/^EXT_(?:Distant_|Yard_Foliage_)/.test(name))return; // Scenic backdrop, outside the walk volume
     const net=name==='L2_Loft_Hammock_Net';
     const rim=name==='L3_Attic_Net_Frame';
     const yard=name.startsWith('EXT_Yard_Walk_');
@@ -46,7 +46,7 @@ export class World{
       const support=floor && det>1e-11 && hi-lo < (net ? .04 : rim ? .18 : yard ? .40 : .001);
       // Allow the foot to overlap an adjacent riser. Support still has to
       // be on a real tread within STEP of the current one.
-      const riser=floor || name==='L1_Stair_Liners' || name==='L0_StairInlays' || name==='L1_Sunken_Riser' || (name==='L3_Attic_White_Ceil' && hi<9.88);
+      const riser=floor || name==='EXT_Yard_CourtRisers' || name==='EXT_Garden_Landing' || name==='EXT_Garden_Liner' || name==='EXT_Garden_Submerged' || name==='EXT_Garden_Fascia' || name==='EXT_Garden_DockBase' || name==='L1_Stair_Liners' || name==='L0_StairInlays' || name==='L1_Sunken_Riser' || (name==='L3_Attic_White_Ceil' && hi<9.88);
       const toe=riser ? .416 : .079;
       const t={a,b,c,det,l,r,s,n,lo,hi,name,steps,net,radius,toe,body,tri:new Triangle(a,b,c)};
       for(let u=Math.floor((l-R)*2);u<=Math.floor((r+R)*2);u++)
